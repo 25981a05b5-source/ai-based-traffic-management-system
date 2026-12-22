@@ -94,3 +94,13 @@ Both `adaptive` and `fixed` contain the same set of metrics. Time fields are sec
 
 
 The adaptive signal’s `manual` value is null in AI mode, an object with `allowed` and `next` in officer mode, or the direction number for a legacy request. The metric `waitStatus` is `normal`, `protect` (projected risk), `over` (average above 90 seconds), `officer` (target paused) or `fixed` (baseline). The `wait` value always includes actual queue time.
+
+## Two connected junctions
+
+Set `"junctions": 2` to run junctions A (`j: 0`) and B (`j: 1`), joined by A's east side and B's west side. See [the example](../examples/connected.json).
+
+```sh
+node simulate.cjs examples/connected.json 60
+```
+
+`arrival` and `ems` events take the usual fields. `turn` is the route at the first junction and `next` is the route at the second, if the vehicle gets there. Outside arrivals cannot start on the connecting road. `volume`, `walk` and `lane` also work. Officer events do not. The snapshot has one entry in `signals` per junction, and `adaptive` and `fixed` cover both junctions. `moving` counts vehicles on the connecting road, and `fullSeconds` is how long either direction was full.

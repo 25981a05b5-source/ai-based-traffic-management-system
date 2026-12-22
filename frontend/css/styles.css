@@ -393,6 +393,14 @@ main {
 #duo[hidden] {
   display: none;
 }
+nav a {
+  white-space: nowrap;
+}
+@media (max-width: 1250px) {
+  #connectedLink {
+    display: none;
+  }
+}
 #duo {
   flex: auto;
   display: grid;

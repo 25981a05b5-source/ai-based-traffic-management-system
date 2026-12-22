@@ -1,0 +1,81 @@
+main .card + .card {
+  margin-top: 20px;
+}
+.bar {
+  flex-wrap: wrap;
+}
+.bar label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bar output {
+  min-width: 42px;
+}
+.bar #volume {
+  --level: 50%;
+  width: 130px;
+  margin: 0;
+}
+.bar .tools {
+  display: flex;
+  align-items: center;
+}
+#maps section {
+  padding: 14px 20px;
+}
+#maps section + section {
+  border-top: 1px solid var(--line);
+}
+#maps canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000/310;
+  margin-top: 9px;
+  border-radius: 12px;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.line h2 {
+  color: var(--ink, #1b2338);
+}
+.line b {
+  color: var(--ink, #1b2338);
+}
+.situations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.situations button[aria-pressed="true"] {
+  color: #af2439;
+  background: #ffedf1;
+}
+main .note {
+  padding: 13px 26px;
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  #maps {
+    overflow-x: auto;
+  }
+  #maps section {
+    padding: 12px;
+  }
+  #maps canvas {
+    min-width: 620px;
+  }
+}

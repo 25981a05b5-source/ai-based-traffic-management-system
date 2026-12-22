@@ -1,0 +1,11 @@
+{
+  "junctions": 2,
+  "scenario": "morning",
+  "external": true,
+  "events": [
+    { "t": 0, "type": "arrival", "j": 0, "d": 3, "kind": 0, "turn": "straight", "next": "straight" },
+    { "t": 0, "type": "arrival", "j": 0, "d": 3, "kind": 3, "turn": "straight", "next": "left" },
+    { "t": 4, "type": "arrival", "j": 1, "d": 1, "kind": 1, "turn": "straight", "next": "right" },
+    { "t": 10, "type": "ems", "j": 0, "d": 0, "kind": 6, "turn": "left", "next": "straight" }
+  ]
+}

@@ -70,3 +70,7 @@ Officer mode pauses the target while counting actual waiting time. Handing back 
 Each vehicle receives a route on arrival. Synthetic traffic uses a separate seeded draw with 30% left, 40% straight and 30% right, shared by both strategies. Route changes do not affect the arrival sequence. The front of each queue and its curved turning paths are drawn in both views. Vehicles leave the queue at the stop line. Travel beyond it is illustrative. The simulation omits receiving-road congestion, detailed vehicle physics, lane changes and real sensor errors.
 
 The mixed-vehicle service gaps replace the previous 2 s base gap and apply equally to both strategies. They are uncalibrated simulation assumptions. Changing the gaps changes capacity, so compare policies within the same model version.
+
+## Two connected junctions
+
+Choose **Two junctions** at the top, or **⋯ → Two connected junctions** on smaller screens. AI timing is above and fixed timing below, with the same vehicles. **Send an ambulance from A to B** tests priority at both junctions. **Block the road into B** fills the connecting road, so you can watch junction A hold traffic for B and serve other lanes. The layout is a simple diagram, not a real place.

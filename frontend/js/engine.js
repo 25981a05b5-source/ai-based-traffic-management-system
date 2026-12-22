@@ -171,6 +171,11 @@
       this.maxWalk = 0;
       this.queuedPeople = 0;
       this.emergencies = new Map();
+      this.roadFull = null; // set for connected junctions: is this vehicle's exit road full?
+    }
+    held(d) {
+      const first = this.nodes[0].q[d][0];
+      return Boolean(first && this.roadFull?.(d, first));
     }
     record(j, msg) {
       this.log.unshift({ t: this.t, j, msg });
@@ -343,16 +348,22 @@
       }
       const status = this.waitStatus();
       const protect = status === "protect" || status === "over";
+      // Vehicles about to arrive from a connected junction. Always 0 for a single junction.
+      const near = (d) => model.near?.[d] ?? 0;
       const waiting = open
-        .filter((d) => n.q[d].length)
+        .filter((d) => (n.q[d].length || near(d) >= 4) && !this.held(d))
         .map((d) => {
           const q = n.q[d],
-            old = this.t - q[0].arrived;
+            old = q.length ? this.t - q[0].arrived : 0;
           const expected = model.short[d] * 7;
           const buses = this.options.bus ? q.slice(0, 8).filter((v) => v.kind === 3).length : 0;
           const score =
-            q.length + old * (n.recover > this.t || protect ? 0.42 : 0.17) + expected * 0.8 + buses * 1.8;
-          return { d, count: q.length, old, expected, score };
+            q.length +
+            near(d) * 1.5 +
+            old * (n.recover > this.t || protect ? 0.42 : 0.17) +
+            expected * 0.8 +
+            buses * 1.8;
+          return { d, count: q.length, near: near(d), old, expected, score };
         });
       if (
         n.walk.length &&
@@ -361,6 +372,8 @@
           (!green && current !== WALK && walkAge >= (busy ? walkLimit - 14 : 16)))
       )
         return walk;
+      if (!waiting.length && open.some((d) => this.held(d)))
+        return { direction: green ? current : open[0], why: "Road ahead is full · holding traffic." };
       if (!waiting.length)
         return { direction: green ? current : open[0], why: "No open queues · monitoring arrivals." };
       // Compete one approach at a time. Serve overdue lanes before repeating
@@ -381,7 +394,7 @@
             this.options.max,
             Math.max(
               this.options.min,
-              8 + Math.min(16, active.count) + Math.round(2 * active.expected - other.expected),
+              8 + Math.min(16, active.count + active.near) + Math.round(2 * active.expected - other.expected),
             ),
           );
           // Clear useful batches under load to reduce time lost to amber and all-red.
@@ -399,7 +412,9 @@
         best.count +
         " queued at decision · oldest " +
         best.old +
-        " s.";
+        " s" +
+        (best.near ? " · " + best.near + " arriving from the next junction" : "") +
+        ".";
       return { direction: best.d, why };
     }
     open(j, plan) {
@@ -475,6 +490,7 @@
         if (first && first.v.id !== q[0].id) return;
         if (!first && n.manual && !n.manual.allowed[d]) return;
       }
+      if (this.held(d)) return;
       const v = q.shift();
       this.queuedPeople -= riders[v.kind];
       if (v.arrived === this.t) this.stops--;
@@ -727,6 +743,11 @@
   }
   const api = {
     Simulation,
+    Network,
+    Forecast,
+    random,
+    rate,
+    validateEvent,
     defaults,
     presets,
     sources,

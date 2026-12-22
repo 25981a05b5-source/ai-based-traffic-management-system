@@ -1,6 +1,6 @@
 # Traffic signal management simulator
 
-This document tracks the project brief and feature discussion. The aim is to reduce waiting across connected intersections while protecting pedestrians and avoiding excessive waits on quieter roads. The showcase uses only one four-way junction. The original multi-junction proposals below remain for future discussion. See README.md for the current prototype, tested capabilities and remaining limitations.
+This document tracks the project brief and feature discussion. The aim is to reduce waiting across connected intersections while protecting pedestrians and avoiding excessive waits on quieter roads. The main showcase uses one four-way junction. A separate page connects two junctions. Larger networks below remain for future discussion. See README.md for the current prototype, tested capabilities and remaining limitations.
 
 ## Current prototype decisions
 
@@ -33,7 +33,7 @@ This document tracks the project brief and feature discussion. The aim is to red
 
 | ID | Status |
 | --- | --- |
-| 01 | Met with one four-way junction. Connected junctions are not built. |
+| 01 | Met. One detailed four-way junction, plus a page with two connected junctions. |
 | 02 | Met. Seven scenarios with random arrivals, or JSON arrivals. |
 | 03 | Met. |
 | 04 | Met. 8–45 s by default, adjustable in Signal settings. An emergency, closure or officer can end a green early. |
@@ -102,11 +102,10 @@ Show the clock, signal states and queues side by side. Apply a volume change or 
 
 ## Suggested additions awaiting approval
 
-- **Connected junctions** — Start with two four-way intersections and a short connecting road. Test whether one signal shifts congestion to the next.
 - **Decision explanations** — Show why the controller changed or extended a green, including queue size, wait time and space ahead.
 - **Scenario replay** — Save arrivals, lane closures and other events to repeat a test with different settings.
 - **Daily learning and prediction** — Learn weekday, weekend, school, office and holiday patterns. Compare forecasts for 5, 10 and 15 minutes ahead with actual arrivals.
-- **Signal coordination** — Estimate travel time between junctions and time successive greens for approaching groups of vehicles.
+- **Green wave** — Time successive greens for groups of vehicles. The two-junction page only looks 5 seconds ahead and holds traffic when the road is full.
 - **Mixed traffic and passenger delay** — Model two-wheelers, autos, cars, buses, trucks and bicycles. Compare estimated passenger waiting time and public transport priority using explicit occupancy assumptions.
 - **Additional scenarios** — Test night traffic, school zones, festivals, rain, roadworks, diversions, illegal parking, breakdowns, waterlogging and suspected accidents.
 - **Extra reporting** — Track longest waits, pedestrian delay, repeated stops, journey times, emergency response delay, idle time and estimated fuel use and emissions. Add heatmaps and historical reports.

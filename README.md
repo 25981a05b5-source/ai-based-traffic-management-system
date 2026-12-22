@@ -166,6 +166,28 @@ A separate check evaluated the running average every second in **847 half-hour r
 
 Average vehicle wait divides accumulated queued vehicle-seconds by all arrivals, including unfinished trips. Throughput is the number of vehicles that crossed, divided by the elapsed time. Both strategies receive the same arrivals, so throughput differs less than waiting time unless a road is overloaded. Maximum queue is the largest number waiting on a single approach at the end of any step, the same moment the page shows. Results and the CSV include all of these for both strategies. Mean pedestrian wait includes time accrued by pending requests. Journey and emergency times cover completed trips only. Check unfinished trips when comparing results.
 
+### Two connected junctions
+
+Open **Two junctions** in the simulator to watch two four-way junctions, A and B, joined by one road. Vehicles that leave one junction towards the other arrive there 15 seconds later. Each signal:
+
+- sees vehicles up to 5 seconds away on the connecting road and counts them when choosing the next green
+- stops sending vehicles into the connecting road when it is full (25 in each direction), and serves a lane with a clear exit instead
+- gives an ambulance priority at both junctions
+
+The averages below use the same method as above (`node tests/benchmark-connected.cjs 900 20`). Each vehicle counts once, and its wait includes both junctions.
+
+| Scenario | Average wait, AI / fixed | Throughput, AI / fixed |
+| --- | ---: | ---: |
+| Morning rush | 26.7 / 73.6 | 1439 / 1350 |
+| Evening rush | 28.1 / 76.8 | 1513 / 1407 |
+| School dismissal | 63.1 / 93.2 | 2210 / 2076 |
+| Weekend | 29.0 / 68.8 | 1533 / 1455 |
+| Festival crowds | 52.0 / 84.6 | 2205 / 2103 |
+| Heavy rain | 32.5 / 75.5 | 1498 / 1405 |
+| Quiet night | 9.1 / 55.5 | 247 / 232 |
+
+**Almost all of this gain comes from adaptive timing at each junction.** Seeing approaching vehicles changed the average wait by less than 1 second in every scenario, sometimes for the worse. There is no planned green wave. Both strategies hold traffic when the connecting road is full. Distances, travel time and road capacity are assumptions.
+
 ### Recognising emergency vehicles
 
 The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16 fire engine examples and 10 of 17 police examples in the Indian dataset test split using repeated stills. There was one false alert among 12 ordinary examples in that split. In seven clips of ordinary moving traffic it raised one false alert, on a parked red trailer. It judges appearance only. It cannot hear a siren or tell whether the lights are flashing. See the [training and evaluation notes](models/README.md).

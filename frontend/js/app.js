@@ -463,7 +463,7 @@ function openPage() {
   page = location.hash.slice(1);
   if (!Object.hasOwn(info, page)) page = "simulator";
   document.querySelectorAll(".page").forEach((el) => (el.hidden = el.id !== page));
-  $("cameraLink").hidden = page !== "simulator";
+  $("cameraLink").hidden = $("connectedLink").hidden = page !== "simulator";
   $("compare").hidden = page === "analytics";
   $("demo").hidden = page !== "simulator";
   document.querySelector(".back").hidden = page === "simulator";

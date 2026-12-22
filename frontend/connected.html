@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Two connected junctions · FlowPilot</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/connected.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <a class="brand" href="index.html#simulator"><img src="assets/logo.svg" alt="" />FlowPilot</a>
+        <h1>Two connected junctions</h1>
+        <nav>
+          <a href="index.html#simulator"><i data-icon="ChevronLeft"></i>Simulator</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="card">
+        <div class="card-title bar">
+          <label>Traffic <select id="scenario"></select></label>
+          <label>Volume <input id="volume" type="range" min="0" max="200" step="10" value="100" /><output id="percent">100%</output></label>
+          <div class="tools">
+            <time id="elapsed">00:00</time>
+            <label><select id="speed" aria-label="Simulation speed">
+              <option value="1">1×</option>
+              <option value="2" selected>2×</option>
+              <option value="5">5×</option>
+              <option value="10">10×</option>
+              <option value="30">30×</option>
+            </select></label>
+            <button class="icon" id="reset" aria-label="Reset" title="Reset"><i data-icon="RotateCcw"></i></button>
+            <button class="icon" id="step" aria-label="Step one second" title="Step one second"><i data-icon="StepForward"></i></button>
+            <button id="play" class="play"></button>
+          </div>
+        </div>
+        <div id="maps"></div>
+        <div class="situations">
+          <strong>Test a situation</strong>
+          <button id="ambulance"><i data-icon="Ambulance"></i>Send an ambulance from A to B</button>
+          <button id="block"><i data-icon="TrafficCone"></i><span>Block the road into B</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><h2>AI vs. fixed timing across both junctions</h2></div>
+        <div id="results"></div>
+        <p class="note">
+          Both strategies receive the same vehicles with the same turns. Each vehicle is counted once, even if it
+          passes both junctions. The connecting road takes 15 seconds to drive and holds 25 vehicles in each direction. Emergency wait covers junctions already passed.
+        </p>
+      </div>
+    </main>
+    <script src="assets/icons.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/corridor.js"></script>
+    <script src="js/connected.js"></script>
+  </body>
+</html>

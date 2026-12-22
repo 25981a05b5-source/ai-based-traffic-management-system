@@ -2,6 +2,7 @@
 "use strict";
 const fs = require("node:fs");
 const { Simulation } = require("./frontend/js/engine");
+const { Corridor } = require("./frontend/js/corridor");
 try {
   const [, , input, duration = "120", mode] = process.argv;
   const seconds = Number(duration);
@@ -11,7 +12,7 @@ try {
   const config = JSON.parse(raw);
   if (typeof config.scenario !== "string" || !Array.isArray(config.events))
     throw Error("Expected a scenario name and events array");
-  const sim = new Simulation(config);
+  const sim = config.junctions === 2 ? new Corridor(config) : new Simulation(config);
   if (mode === "--stream") {
     for (let i = 0; i < seconds; i++) {
       sim.tick();
