@@ -7,8 +7,8 @@ from pathlib import Path
 
 import cv2
 
-from vision.model import Detector, crop
-from vision.tracker import Tracker
+from .model import Detector, crop
+from .tracker import Tracker
 
 
 def extract(video, out, detector):

@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { Tracker, boxes, resize, roof, round, readHead } = require("../vision-core.js");
+const { Tracker, boxes, resize, roof, round, readHead } = require("../frontend/js/vision-core.js");
 const image = { data: new Uint8ClampedArray(640 * 640 * 4), width: 640, height: 640 };
 const mock = (scores, vehicle = 2) => ({
   threshold: [0, 0.8, 0.58, 0.5],

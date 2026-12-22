@@ -1,7 +1,7 @@
 """Per-approach two-pass IoU tracker. All timestamps are in media seconds."""
 from math import hypot
 
-from vision.model import KINDS, NAMES, VEHICLES, crop
+from .model import KINDS, NAMES, VEHICLES, crop
 
 STRONG = .88
 

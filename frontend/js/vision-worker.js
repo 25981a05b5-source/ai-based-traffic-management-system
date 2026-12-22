@@ -1,6 +1,6 @@
 "use strict";
 // Runs the vision models off the main thread for the public site.
-importScripts("assets/ort/ort.wasm.min.js", "vision-core.js");
+importScripts("../assets/ort/ort.wasm.min.js", "vision-core.js");
 const { Detector, Tracker, readHead, exposePool, POOL } = Vision;
 let detector,
   run,
@@ -28,13 +28,13 @@ async function download(files) {
   );
 }
 async function load() {
-  ort.env.wasm.wasmPaths = new URL("assets/ort/", location.href).href;
+  ort.env.wasm.wasmPaths = new URL("../assets/ort/", location.href).href;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const [yoloFile, mobileFile] = await download([
-    ["models/yolov8n.onnx", 12851087],
-    ["models/mobilenetv2-7.onnx", 14246826],
+    ["../../models/yolov8n.onnx", 12851087],
+    ["../../models/mobilenetv2-7.onnx", 14246826],
   ]);
-  const head = readHead(await (await fetch("models/responders.json")).json());
+  const head = readHead(await (await fetch("../../models/responders.json")).json());
   const yolo = await ort.InferenceSession.create(yoloFile);
   const mobile = await ort.InferenceSession.create(exposePool(mobileFile));
   const call = (session, size, output) => async (data) => {

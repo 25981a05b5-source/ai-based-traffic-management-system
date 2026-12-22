@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { trackSample, summarize } = require("../tracking.js");
+const { trackSample, summarize } = require("../frontend/js/tracking.js");
 const car = (x, lane = 1, label = "Car") => ({ box: [x, 10, 40, 30], lane, label });
 function sequence(frames) {
   let previous,

@@ -16,13 +16,13 @@ if not exist "%PYTHON%" (
 )
 "%PYTHON%" -c "import cv2,numpy,flask" >nul 2>&1
 if errorlevel 1 (
-  "%PYTHON%" -m pip install --disable-pip-version-check -r requirements.txt
+  "%PYTHON%" -m pip install --disable-pip-version-check -r backend\requirements.txt
   if errorlevel 1 goto failed
 )
 "%PYTHON%" -c "from urllib.request import urlopen; import json,webbrowser; assert json.load(urlopen('http://127.0.0.1:5077/api/status',timeout=5))['ready']; webbrowser.open('http://127.0.0.1:5077/%PAGE%')" 2>nul
 if not errorlevel 1 exit /b 0
 echo Keep this window open during camera analysis. Press Ctrl+C to stop.
-"%PYTHON%" server.py --open %MODE%
+"%PYTHON%" -m backend.server --open %MODE%
 if not errorlevel 1 exit /b 0
 :failed
 echo Cannot start the camera lab. Check Python 3.10 and the local models folder.

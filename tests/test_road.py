@@ -6,9 +6,9 @@ import unittest
 import cv2
 import numpy as np
 
-from server import create_app
-from vision.model import Detector
-from vision.road import SETUP, VIDEO, Road, locate
+from backend.server import create_app
+from backend.vision.model import Detector
+from backend.vision.road import SETUP, VIDEO, Road, locate
 
 
 class Fake:

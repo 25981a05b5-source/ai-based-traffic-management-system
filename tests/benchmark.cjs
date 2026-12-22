@@ -1,5 +1,5 @@
 // Independent repeated scenario runs. No traffic data is read from outside the process.
-const { Simulation, presets } = require("../engine");
+const { Simulation, presets } = require("../frontend/js/engine");
 const seconds = Number(process.argv[2] || 900);
 const runs = Number(process.argv[3] || 10);
 if (!Number.isInteger(seconds) || seconds < 1 || seconds > 86400 || !Number.isInteger(runs) || runs < 1)

@@ -1,7 +1,7 @@
 // Offline, read-only adapter. No signal hardware or network connections.
 "use strict";
 const fs = require("node:fs");
-const { Simulation } = require("./engine");
+const { Simulation } = require("./frontend/js/engine");
 try {
   const [, , input, duration = "120", mode] = process.argv;
   const seconds = Number(duration);

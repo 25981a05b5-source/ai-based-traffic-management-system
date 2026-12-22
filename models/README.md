@@ -27,11 +27,11 @@ Two sources were added to reduce wrong alerts and missed ambulances:
 
 None of these images are included in the repository.
 
-The Indian archive has many partial images. [The preprocessing code](../vision/tiles.py) groups tiles by filename, label and dimensions, checks for reflected copies, and reassembles sets of four by matching border colors. Training tiles can be independently flipped. The algorithm cannot guarantee every reconstruction is correct. We omit incomplete groups, missing labels and mixtures of emergency and other labels. Scenes with several ordinary categories provide negative examples.
+The Indian archive has many partial images. [The preprocessing code](../backend/vision/tiles.py) groups tiles by filename, label and dimensions, checks for reflected copies, and reassembles sets of four by matching border colors. Training tiles can be independently flipped. The algorithm cannot guarantee every reconstruction is correct. We omit incomplete groups, missing labels and mixtures of emergency and other labels. Scenes with several ordinary categories provide negative examples.
 
 Indian examples are cut to the main detected vehicle, matching what the live tracker sees. Flipped training images are turned upright first, so the roof is at the top.
 
-[Training](../vision/train.py) prioritizes the test split, followed by validation and then training. It excludes later copies of the same named family and service and filters near-duplicates with a 64-bit difference hash covering four reflections. This reduces leakage but cannot prove that every vehicle or scene is distinct. The counts are processed examples before added flips. We reviewed examples and earlier results while developing the pipeline, so the test set should be treated as a development benchmark. Independent local video validation is still needed.
+[Training](../backend/vision/train.py) prioritizes the test split, followed by validation and then training. It excludes later copies of the same named family and service and filters near-duplicates with a 64-bit difference hash covering four reflections. This reduces leakage but cannot prove that every vehicle or scene is distinct. The counts are processed examples before added flips. We reviewed examples and earlier results while developing the pipeline, so the test set should be treated as a development benchmark. Independent local video validation is still needed.
 
 The head uses class-weighted cross entropy, Adam and validation loss for checkpoint selection. Cutoffs are chosen on validation data to limit ordinary false alerts for each service. At most 0.3% of single ordinary validation samples may alert for each service. The selected cutoffs were 0.80 for ambulances, 0.58 for fire engines and 0.50 for police. Only five validation images contain police vehicles. Thresholds and results are sensitive to this small sample.
 
@@ -56,16 +56,16 @@ We also ran the live tracker on seven clips of ordinary moving traffic. Two of t
 
 ## Reproduce the model
 
-Put ordinary-traffic crops in `traffic-crops` with `python -m vision.traffic VIDEO... --data $data`, and single-vehicle ambulance photos as PNG files in `ambulance-photos`. The train and test split in `traffic_split` depends on the recording names, so edit it for new footage. Without these folders, training runs on the two public datasets only and gives a different model.
+Put ordinary-traffic crops in `traffic-crops` with `python -m backend.vision.traffic VIDEO... --data $data`, and single-vehicle ambulance photos as PNG files in `ambulance-photos`. The train and test split in `traffic_split` depends on the recording names, so edit it for new footage. Without these folders, training runs on the two public datasets only and gives a different model.
 
-Download both archives from the links above without extracting them. Use the filenames `indian-full.zip` and `cars-labelled.zip` respectively in the same folder. Training uses Python 3.10 and [requirements.txt](../requirements.txt). The launcher creates the environment used here. Stop the server before replacing weights and restart after training.
+Download both archives from the links above without extracting them. Use the filenames `indian-full.zip` and `cars-labelled.zip` respectively in the same folder. Training uses Python 3.10 and [requirements.txt](../backend/requirements.txt). The launcher creates the environment used here. Stop the server before replacing weights and restart after training.
 
 ```powershell
 $python = "$env:LOCALAPPDATA\FlowPilotLab\runtime\Scripts\python.exe"
 $data = "$env:LOCALAPPDATA\FlowPilotLab"
-& $python -m vision.train --data $data
-& $python -m vision.export
-& $python -m vision.evaluate --data $data
+& $python -m backend.vision.train --data $data
+& $python -m backend.vision.export
+& $python -m backend.vision.evaluate --data $data
 ```
 
 Features are cached under the data folder. Use a new cache folder if changing the encoder or augmentation. The optional `--previews` flag on evaluation writes example candidates to the local data folder. No dataset photos are included in this repository.

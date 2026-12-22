@@ -6,4 +6,4 @@
 *.npz binary
 *.woff2 binary
 *.wasm binary
-assets/ort/* -text
+frontend/assets/ort/* -text

@@ -12,7 +12,7 @@ The road scene is an original illustration. It uses left-hand traffic, Telugu an
 
 ## Try it in one minute
 
-1. Open [index.html](../index.html) in Chrome or Edge. The application runs offline from its folder. No installation or login is required.
+1. Open [index.html](../frontend/index.html) in Chrome or Edge. The application runs offline from its folder. No installation or login is required.
 2. Click **Run demo** at the top, then **Start demo**. This replaces the current simulation. The drill runs for 120 simulated seconds at double speed and pauses automatically.
 3. Watch the single intersection as heavy north–south traffic builds. A pedestrian requests extra time. The east lane closes and an ambulance arrives from the west. An officer later intervenes and hands control back.
 4. Open **Results** to compare emergency waits, average waits, queues and pedestrian delay. Open **⋯ → Event log & replay** to inspect signal changes or save a scenario.

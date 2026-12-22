@@ -1,16 +1,17 @@
 import base64
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
 import cv2
 import numpy as np
 
-from server import create_app
-from vision.model import MODELS, Detector, combine, roof
-from vision.tracker import Tracker
-from vision.tiles import assemble
+from backend.server import create_app
+from backend.vision.model import MODELS, Detector, combine, roof
+from backend.vision.tracker import Tracker
+from backend.vision.tiles import assemble
 
 
 class MockDetector:
@@ -30,6 +31,19 @@ FRAME = np.zeros((120, 200, 3), np.uint8)
 
 
 class CameraTests(unittest.TestCase):
+    def test_frontend_pages_load_their_assets_without_exposing_backend_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client = create_app(Path(folder), MockDetector()).test_client()
+            for page in ("/", "/index.html", "/camera.html", "/tracking.html"):
+                with client.get(page) as response:
+                    self.assertEqual(response.status_code, 200, page)
+                    html = response.get_data(as_text=True)
+                for asset in re.findall(r'(?:src|href)="([^"]+\.(?:js|css|svg))"', html):
+                    with client.get("/" + asset) as response:
+                        self.assertEqual(response.status_code, 200, asset)
+            for private in ("/backend/server.py", "/backend/cctv/reference.json", "/models/responders.npz"):
+                self.assertEqual(client.get(private).status_code, 404, private)
+
     def test_models_load_and_predict(self):
         detector = Detector()
         self.assertEqual(detector.head["weights"].shape, (2560, 4))

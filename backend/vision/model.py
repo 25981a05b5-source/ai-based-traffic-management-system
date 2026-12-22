@@ -3,7 +3,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "models"
 NAMES = ("Ordinary", "Ambulance", "Fire engine", "Police")
 VEHICLES = {1: "Bicycle", 2: "Car", 3: "Motorbike", 5: "Bus", 7: "Truck"}

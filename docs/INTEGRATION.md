@@ -77,7 +77,7 @@ To let the north and south queues take turns, serve south first and then release
 ## In-process use
 
 ```js
-const { Simulation } = require("./engine.js");
+const { Simulation } = require("./frontend/js/engine.js");
 const session = new Simulation({ scenario: "morning", external: true });
 session.add({ type: "arrival", j: 0, d: 3, kind: 0 });
 session.tick();

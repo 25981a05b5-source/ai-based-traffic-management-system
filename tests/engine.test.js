@@ -10,8 +10,8 @@ const {
   waitTarget,
 
   turns,
-} = require("../engine");
-const J = require("../junction");
+} = require("../frontend/js/engine");
+const J = require("../frontend/js/junction");
 const car = (t, j, d, kind = 0) => ({ type: "arrival", t, j, d, kind });
 const quiet = (events) => new Simulation({ external: true, events });
 const batch = (n, d) => Array.from({ length: n }, () => car(0, 0, d));

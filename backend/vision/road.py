@@ -4,9 +4,9 @@ import json
 import cv2
 import numpy as np
 
-from vision.model import ROOT, VEHICLES
+from .model import ROOT, VEHICLES
 
-MEDIA = ROOT / "assets" / "cctv"
+MEDIA = ROOT / "backend" / "cctv"
 VIDEO = MEDIA / "reference.mp4"
 SETUP = MEDIA / "reference.json"
 RATE = 2  # samples per second

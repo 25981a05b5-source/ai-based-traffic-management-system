@@ -26,7 +26,7 @@ Each road (North, East, South, West) has its own video. Once per second, the pag
 
 ### Step 2: From picture to vehicles
 
-[The detector](vision/model.py) finds cars, motorbikes, buses, trucks and bicycles. [The tracker](vision/tracker.py) follows each one from second to second and turns what it sees into an event:
+[The detector](backend/vision/model.py) finds cars, motorbikes, buses, trucks and bicycles. [The tracker](backend/vision/tracker.py) follows each one from second to second and turns what it sees into an event:
 
 | What the camera sees | Event sent |
 | --- | --- |
@@ -55,7 +55,7 @@ The camera cannot tell autos apart yet, so it reports them as another vehicle ty
 
 ### Step 4: Choosing which road gets green
 
-[The controller](engine.js) keeps a queue for each road and decides again every second. In normal traffic, each road with waiting vehicles gets a score, and a higher score means a stronger claim to green:
+[The controller](frontend/js/engine.js) keeps a queue for each road and decides again every second. In normal traffic, each road with waiting vehicles gets a score, and a higher score means a stronger claim to green:
 
 ```text
 score = vehicles waiting
@@ -120,7 +120,7 @@ Every line of the output is the signal state after one more second. This is the 
 ## Try it with video
 
 1. Open the [live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/). The first visit downloads about 42 MB.
-2. Or run it faster on Windows: double-click **Start Camera Lab.cmd**, then choose **Custom clips**. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time.
+2. Or run it faster on Windows: double-click **Start Camera Lab.cmd**, then choose **Custom clips**. It needs Python 3.10 and downloads the [dependencies](backend/requirements.txt) the first time.
 3. Add one video for each road you want to test. Use a fixed camera facing the queue.
 4. Drag a box around the queue in each video, then choose **Analyse**.
 5. Watch **Sent to signal software**. It lists each command, such as "Turn East green", with the reason. **Latest message data** shows the exact message.
@@ -131,7 +131,7 @@ A recorded video cannot react to the light, so its vehicles do not move when the
 
 The separate **Road camera** page (**Start Tracking Demo.cmd**) only counts vehicles in each lane of one video. It does not send events to the signal. Its video is not included in this repository. See [the camera guide](docs/CAMERA.md) to add your own.
 
-To try the simulator alone, open [index.html](index.html) in Chrome or Edge. It needs no installation. See [the simulator guide](docs/SIMULATOR.md).
+To try the simulator alone, open [index.html](frontend/index.html) in Chrome or Edge. It needs no installation. See [the simulator guide](docs/SIMULATOR.md).
 
 ## Connecting a real signal
 
@@ -170,17 +170,28 @@ The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16
 
 ## Project files
 
+- [Frontend](frontend/) contains the HTML pages, [JavaScript](frontend/js/), [styles](frontend/css/) and [browser assets](frontend/assets/).
+- [Backend](backend/) contains the Flask server, [Python vision code](backend/vision/), [dependencies](backend/requirements.txt) and [road camera configuration](backend/cctv/).
+- [Models](models/) holds the weights shared by both versions. [Tests](tests/) and [example scenarios](examples/) run from the project root.
+
+The Windows launchers and offline simulator shortcut stay in the project root. To start the local server manually, use Python 3.10 from the project root.
+
+```sh
+python -m pip install -r backend/requirements.txt
+python -m backend.server --open
+```
+
 | File | Job |
 | --- | --- |
-| [camera.js](camera.js) | Takes pictures from the videos and passes events to the controller |
-| [server.py](server.py) | Local server that runs the detection |
-| [vision/model.py](vision/model.py) | Finds vehicles and recognises emergency vehicles |
-| [vision/tracker.py](vision/tracker.py) | Follows vehicles and creates events |
-| [vision-core.js](vision-core.js), [vision-worker.js](vision-worker.js) | The same detection and tracking inside the browser |
-| [engine.js](engine.js) | Keeps the queues and decides the signal |
-| [report.js](report.js) | Writes the signal messages and the summary |
-| [app.js](app.js), [street.js](street.js), [map.js](map.js), [junction.js](junction.js) | Simulator screen, in 3D and 2D |
-| [tracking.js](tracking.js), [vision/road.py](vision/road.py) | Road camera page |
+| [camera.js](frontend/js/camera.js) | Takes pictures from the videos and passes events to the controller |
+| [server.py](backend/server.py) | Local server that runs the detection |
+| [vision/model.py](backend/vision/model.py) | Finds vehicles and recognises emergency vehicles |
+| [vision/tracker.py](backend/vision/tracker.py) | Follows vehicles and creates events |
+| [vision-core.js](frontend/js/vision-core.js), [vision-worker.js](frontend/js/vision-worker.js) | The same detection and tracking inside the browser |
+| [engine.js](frontend/js/engine.js) | Keeps the queues and decides the signal |
+| [report.js](frontend/js/report.js) | Writes the signal messages and the summary |
+| [app.js](frontend/js/app.js), [street.js](frontend/js/street.js), [map.js](frontend/js/map.js), [junction.js](frontend/js/junction.js) | Simulator screen, in 3D and 2D |
+| [tracking.js](frontend/js/tracking.js), [vision/road.py](backend/vision/road.py) | Road camera page |
 
 More detail: [original requirements](REQUIREMENTS.md), [camera guide](docs/CAMERA.md), [simulator guide](docs/SIMULATOR.md), [integration guide](docs/INTEGRATION.md).
 
@@ -196,4 +207,4 @@ node tests/benchmark.cjs 900 20
 
 This is a simulation and offline analysis tool. It sends no commands to traffic lights. All timings are model assumptions. Deployment would require measured local data, calibrated geometry, independent safety validation, authenticated operator controls, tested fallback and integration with the relevant authority. Live CCTV integration, automatic crash detection, live GPS, weather feeds, measured emissions and citywide control remain outside this prototype.
 
-The included [Three.js library](assets/Three-LICENSE.txt), [ONNX Runtime Web](assets/ort/LICENSE.txt), [Manrope font](assets/Manrope-LICENSE.txt) and [Lucide icons](assets/Lucide-LICENSE.txt) retain their respective licenses.
+The included [Three.js library](frontend/assets/Three-LICENSE.txt), [ONNX Runtime Web](frontend/assets/ort/LICENSE.txt), [Manrope font](frontend/assets/Manrope-LICENSE.txt) and [Lucide icons](frontend/assets/Lucide-LICENSE.txt) retain their respective licenses.

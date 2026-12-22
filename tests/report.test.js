@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { Simulation } = require("../engine.js");
-const { Report } = require("../report.js");
+const { Simulation } = require("../frontend/js/engine.js");
+const { Report } = require("../frontend/js/report.js");
 function play(inputs, seconds) {
   const sim = new Simulation({ external: true }),
     report = new Report(),

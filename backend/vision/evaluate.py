@@ -5,9 +5,9 @@ import json
 import cv2
 import numpy as np
 
-from vision.model import Detector, MODELS, NAMES
-from vision.train import examples
-from vision.tracker import Tracker
+from .model import Detector, MODELS, NAMES
+from .train import examples
+from .tracker import Tracker
 
 
 def evaluate(data, previews=False):

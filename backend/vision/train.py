@@ -12,8 +12,8 @@ from zipfile import ZipFile
 
 import cv2
 import numpy as np
-from vision.tiles import reconstruct
-from vision.model import Detector, MODELS, NAMES, combine, crop, describe, probabilities
+from .tiles import reconstruct
+from .model import Detector, MODELS, NAMES, combine, crop, describe, probabilities
 
 SPLITS = ("test", "valid", "train")
 LIMIT = .003  # share of ordinary samples allowed to alert; low, to avoid wrong vehicles

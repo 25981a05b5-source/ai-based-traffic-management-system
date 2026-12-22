@@ -16,15 +16,25 @@ import cv2
 from flask import Flask, abort, jsonify, request, send_from_directory
 import numpy as np
 
-from vision.model import Detector, ROOT
-from vision.tracker import Tracker
-from vision.road import Road
+if __package__:
+    from .vision.model import Detector, ROOT
+    from .vision.tracker import Tracker
+    from .vision.road import Road
+else:  # Allow Run Python File in VS Code as well as python -m backend.server.
+    from vision.model import Detector, ROOT
+    from vision.tracker import Tracker
+    from vision.road import Road
 
 HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "FlowPilotLab"
-STATIC = {"index.html", "camera.html", "camera.js", "camera.css", "report.js", "start.js",
-          "tracking.html", "tracking.js", "tracking.css", "app.js", "engine.js",
-          "junction.js", "street.js", "map.js", "styles.css"}
-ASSETS = { "logo.svg", "three.min.js", "icons.js", "manrope-latin-wght-normal.woff2"}
+FRONTEND = ROOT / "frontend"
+STATIC = {
+    "index.html", "camera.html", "tracking.html",
+    "css/styles.css", "css/camera.css", "css/tracking.css",
+    "js/camera.js", "js/report.js", "js/start.js", "js/tracking.js",
+    "js/app.js", "js/engine.js", "js/junction.js", "js/street.js", "js/map.js",
+    "assets/logo.svg", "assets/three.min.js", "assets/icons.js",
+    "assets/manrope-latin-wght-normal.woff2",
+}
 
 
 def create_app(home=HOME, detector=None, road=None):
@@ -60,20 +70,11 @@ def create_app(home=HOME, detector=None, road=None):
         return response
 
     @app.get("/")
-    def index():
-        return send_from_directory(ROOT, "index.html")
-
-    @app.get("/<name>")
-    def static_page(name):
+    @app.get("/<path:name>")
+    def static_page(name="index.html"):
         if name not in STATIC:
             abort(404)
-        return send_from_directory(ROOT, name)
-
-    @app.get("/assets/<name>")
-    def static_asset(name):
-        if name not in ASSETS:
-            abort(404)
-        return send_from_directory(ROOT/"assets", name)
+        return send_from_directory(FRONTEND, name)
 
     @app.get("/api/status")
     def status():

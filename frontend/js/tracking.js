@@ -195,7 +195,7 @@ function monitorRoad() {
     } catch (error) {
       return fail(
         error.status === 404
-          ? "No road video found. Add one as assets/cctv/reference.mp4, or use Custom clips."
+          ? "No road video found. Add one as backend/cctv/reference.mp4, or use Custom clips."
           : "Cannot reach the camera service. Open Start Tracking Demo.cmd and retry.",
         error,
       );

@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from vision.model import MODELS
+from .model import MODELS
 
 
 def export():

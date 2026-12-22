@@ -211,7 +211,7 @@ async function startBrowserAI() {
     }
   }
   tell("Loading the AI models. The first visit downloads about 42 MB.");
-  worker = new Worker("vision-worker.js");
+  worker = new Worker("js/vision-worker.js");
   worker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       $("status").textContent = "Loading AI " + data.progress + "%";
