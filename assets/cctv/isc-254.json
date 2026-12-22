@@ -1,0 +1,42 @@
+{
+  "run": 254,
+  "start": "2024-03-13T11:03:40",
+  "duration": 23,
+  "fps": 15,
+  "maxErrorMs": 44.38,
+  "maxSpreadMs": 62.11,
+  "cameras": [
+    {
+      "id": 8,
+      "file": "isc-254-8.webm",
+      "source": "VisualCamera8_Run_254.mp4",
+      "sourceFrames": 649,
+      "first": 26,
+      "last": 644
+    },
+    {
+      "id": 5,
+      "file": "isc-254-5.webm",
+      "source": "VisualCamera5_Run_254.mp4",
+      "sourceFrames": 732,
+      "first": 36,
+      "last": 723
+    },
+    {
+      "id": 6,
+      "file": "isc-254-6.webm",
+      "source": "VisualCamera6_Run_254.mp4",
+      "sourceFrames": 644,
+      "first": 25,
+      "last": 636
+    },
+    {
+      "id": 7,
+      "file": "isc-254-7.webm",
+      "source": "VisualCamera7_Run_254.mp4",
+      "sourceFrames": 667,
+      "first": 37,
+      "last": 659
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Four-way CCTV · FlowPilot</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="tracking.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" />FlowPilot</a>
+        <h1>Junction monitoring</h1>
+        <nav>
+          <a href="camera.html"><i data-icon="Upload"></i>Custom clips</a>
+          <a href="index.html"><i data-icon="ChevronLeft"></i>Simulator</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap monitor">
+      <div class="toolbar">
+        <div>
+          <h2><span id="heading">Four-way junction</span> <span class="badge">Recorded CCTV</span></h2>
+          <p id="site">Turner-Fairbank test intersection · McLean, Virginia, USA</p>
+        </div>
+        <div class="tools">
+          <select aria-label="CCTV recording" id="recording">
+            <option value="254">13 Mar 2024 · East approach</option>
+            <option value="942">15 Mar 2024 · West approach</option>
+          </select>
+          <button id="restart" aria-label="Play from the beginning" title="Play from the beginning">
+            <i data-icon="RotateCcw"></i>
+          </button>
+          <button id="playback" disabled class="primary">Loading</button>
+          <button id="full" title="Full screen" aria-label="Full screen"><i data-icon="Maximize"></i></button>
+        </div>
+      </div>
+      <div id="message" role="alert" hidden></div>
+      <div class="layout">
+        <section class="streams" aria-label="Synchronized CCTV feeds">
+          <div class="grid" id="grid"></div>
+          <div class="timeline">
+            <time id="elapsed">00:00</time>
+            <input
+              id="seek"
+              type="range"
+              min="0"
+              max="1"
+              value="0"
+              step="0.066667"
+              aria-label="All four cameras"
+              disabled
+            />
+            <time id="duration">00:00</time>
+            <button id="jump" title="Go to approaching traffic">
+              Show approach <i data-icon="SkipForward"></i>
+            </button>
+          </div>
+        </section>
+        <aside class="card summary">
+          <section>
+            <h2><i data-icon="Activity"></i>Live tracking summary</h2>
+            <div class="stats">
+              <div><strong id="incoming">—</strong><span>On approach</span></div>
+              <div><strong id="waiting">—</strong><span>Waiting</span></div>
+              <div><strong id="longest">—</strong><span>Longest wait</span></div>
+            </div>
+            <div class="overview">
+              <div class="lane header"><span>Approach</span><span>Moving</span><span>Waiting</span></div>
+              <div id="rows"></div>
+            </div>
+          </section>
+          <section>
+            <h3>Junction activity</h3>
+            <p id="activity" role="status">Aligning four cameras…</p>
+            <div class="legend" id="legend">
+              <span><b class="in"></b>Approaching</span>
+              <span><b class="wait"></b>Waiting ≥ 2 s</span>
+              <span><b class="central"></b>In junction</span>
+              <span><b class="person"></b>Pedestrian</span>
+            </div>
+          </section>
+          <section class="sync">
+            <div><span id="state">Loading cameras</span><time id="timestamp">--:--:--</time></div>
+            <label><input type="checkbox" id="boxes" checked />Tracking boxes</label>
+            <label><input type="checkbox" id="zones" checked />Incoming lane areas</label>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        <p id="note">
+          Queues count only incoming lanes. Camera views overlap in the junction. North has limited coverage.
+        </p>
+        <p>
+          <a
+            id="source"
+            href="https://data.transportation.gov/Roadways-and-Bridges/Intersection-Safety-Challenge-Stage-1B-Training-Da/vq7s-mv3v"
+            target="_blank"
+            rel="noopener"
+            >U.S. DOT · Intersection Safety Challenge</a
+          > · <span id="run"></span>
+        </p>
+      </footer>
+    </main>
+    <template id="feed">
+      <article class="card feed">
+        <div class="caption">
+          <h3></h3>
+          <span class="cam"></span><strong class="queued">— waiting</strong>
+        </div>
+        <div class="scene">
+          <video playsinline muted preload="auto" hidden></video><canvas width="640" height="360"></canvas>
+        </div>
+      </article>
+    </template>
+    <script src="assets/icons.js"></script>
+    <script src="tracking.js"></script>
+  </body>
+</html>
