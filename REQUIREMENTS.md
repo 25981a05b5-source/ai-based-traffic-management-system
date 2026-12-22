@@ -4,7 +4,7 @@ This document tracks the project brief and feature discussion. The aim is to red
 
 ## Current prototype decisions
 
-- **Four-camera CCTV** uses separate recordings from four fixed cameras at one U.S. test intersection, synchronized by capture timestamp. A shared timeline drives both available trials. The tracking summary shows moving and waiting counts per approach and the longest observed wait. Vehicles inside the junction stay separate from the queues. The north approach has limited visibility.
+- **Road camera** tracks vehicles in one fixed-camera road video. The summary shows moving and waiting counts per lane, vehicle types and the longest observed wait. The video itself is kept outside the repository.
 - **Camera lab** accepts up to four prerecorded videos of the single junction, with a user-selectable queue area, per-approach tracking and waiting counts.
 - **Indian vehicle training** uses ordinary traffic examples together with ambulances, fire engines and police vehicles. Automatic priority requires two matching samples from the same track. This is a simulation and does not verify dispatch status.
 - **Replay and recovery** use the same detected events for AI and fixed timing. The adaptive controller gives older queues extra weight after emergency service. [Camera documentation](docs/CAMERA.md) and [model results](models/README.md) describe the current limitations.

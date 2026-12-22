@@ -4,7 +4,7 @@ Use the interface for a lab dashboard or analysis pipeline. The offline simulato
 
 ## Tracking monitor
 
-The [four-camera monitor](CAMERA.md) calls `GET /api/status` to load the local model, then `GET /api/cctv/{run}` for the shared clock, four filenames and incoming lane polygons. Runs 254 and 942 are bundled. `GET /api/cctv/{run}/{sample}` returns the aligned frame index, time in milliseconds and four lists of detections in north, east, south and west order. Samples start at zero and advance twice per second. Inbound vehicle detections contribute to camera-local queues. The browser displays crossing vehicles separately. Replays use cached detections and create no simulator events or history entries.
+The [road camera](CAMERA.md) calls `GET /api/status` to load the local model, then `GET /api/road` for the video details, road outline and lane dividers. It returns 404 when no video is installed. `GET /api/road/{sample}` returns the time in milliseconds and the vehicles found, each with a lane number. Samples start at zero and advance twice per second. Replays use cached detections and create no simulator events or history entries.
 
 The separate frame API accepts the same-origin `POST /api/track` path. Supply a JPEG, a 32-character lowercase hexadecimal run ID, consecutive sample index `t` starting at zero, and strictly increasing capture time `ms` in milliseconds. Include `X-FlowPilot: 1`. Responses contain the timestamp, current objects and estimated stationary count. This endpoint does not create junction events or store runs. A duplicate of the most recent sample index and timestamp returns the cached result. A monitor run is limited to 24 hours or 172,800 samples.
 

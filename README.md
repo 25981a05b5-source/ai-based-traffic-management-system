@@ -2,20 +2,13 @@
 
 **FlowPilot** is a local prototype for comparing traffic signals at one four-way junction. Only one incoming lane can have green at a time, even when opposite approaches are busy. It combines a statistical arrival forecast with queue-based decision rules. Use it to explore the effects of congestion, blocked lanes, pedestrians, emergency vehicles and manual intervention.
 
-## Four-camera CCTV demonstration
+## Road camera demonstration
 
-Double-click **Start Tracking Demo.cmd** on Windows. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time. Both Windows launchers open [Junction monitoring](http://127.0.0.1:5077/tracking.html). The four tiles play separate, synchronized recordings from fixed cameras at **one junction**.
+Double-click **Start Tracking Demo.cmd** on Windows. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time. Both Windows launchers open the [Road camera](http://127.0.0.1:5077/tracking.html) page. It plays one fixed-camera road video and tracks the vehicles in it. The summary shows moving and waiting vehicles in each lane, vehicle types and the longest wait. A vehicle counts as waiting after about two seconds near the same spot.
 
-| Recording | Location | What it shows |
-| --- | --- | --- |
-| **13 Mar 2024 · East approach** (opens first) | Turner-Fairbank test intersection, McLean, Virginia | Light traffic, one car arriving from the east |
-| **15 Mar 2024 · West approach** | Turner-Fairbank test intersection, McLean, Virginia | Light traffic, one car arriving from the west |
+**The video is not included in this repository**, because our reference clip is a stock preview that we cannot redistribute. To use the page, save your own H.264 video as `assets/cctv/reference.mp4` and set its lane positions in [reference.json](assets/cctv/reference.json). See [the camera guide](docs/CAMERA.md). The simulator and **Custom clips** work without it.
 
-Select **Show approach** to jump to the arriving car. The dashboard counts moving and waiting vehicles on each approach. It excludes vehicles inside the junction. A vehicle counts as waiting after about two seconds near the same spot.
-
-The dashboard analyses recorded footage only. It does not control the simulated signals. Both recordings show light traffic at a controlled test site, not the simulated junction in India. Use the simulator to demonstrate heavy traffic. See [the camera guide](docs/CAMERA.md) for source files, synchronization and limits.
-
-![FlowPilot tracking an approaching car in the Virginia recording](docs/cctv-preview.png)
+The page analyses recorded footage only. It does not control the simulated signals.
 
 ## Camera lab and emergency detection
 
@@ -130,9 +123,5 @@ node simulate.cjs examples/commute.json 120
 ## Scope
 
 This is a simulation and offline analysis tool. It sends no commands to traffic lights. All timings are model assumptions. Deployment would require measured local data, calibrated geometry, independent safety validation, authenticated operator controls, tested fallback and integration with the relevant authority. Live CCTV integration, automatic crash detection, live GPS, weather feeds, measured emissions and citywide control remain outside this prototype.
-
-## Footage credits
-
-- **Virginia recordings:** [U.S. DOT Intersection Safety Challenge](https://data.transportation.gov/Roadways-and-Bridges/Intersection-Safety-Challenge-Stage-1B-Training-Da/vq7s-mv3v), Stage 1B. We aligned, resized and converted the videos to WebM.
 
 The included [Three.js library](assets/Three-LICENSE.txt), [Manrope font](assets/Manrope-LICENSE.txt) and [Lucide icons](assets/Lucide-LICENSE.txt) retain their respective licenses.

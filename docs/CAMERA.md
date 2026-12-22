@@ -1,41 +1,27 @@
-# Four-camera junction monitoring
+# Road camera and Camera lab
 
-## Present the dashboard
+## Present the road camera
 
-1. Double-click **Start Tracking Demo.cmd**. Leave the service window open. The launcher uses Python 3.10 and installs [dependencies](../requirements.txt) over the internet the first time. The recordings and models run locally after setup.
-2. Open [the dashboard](http://127.0.0.1:5077/tracking.html) if it did not open automatically. The four views share a clock.
-3. The first recording, **13 Mar 2024 · East approach**, starts at 00:08. Watch the **East** count and the blue vehicle box near 00:12. Around 00:15 the car enters the junction and several cameras can see it at once. Green boxes show vehicles in the junction, which are not added to the approach counts. Purple boxes mark detected people.
-4. Choose **15 Mar 2024 · West approach**. Playback starts at 00:15. The car is visible on the west approach near 00:19. Pause or drag the timeline to inspect all four cameras. The circular arrow starts at 00:00. **Show approach** jumps close to the vehicle's arrival.
-5. For an unobstructed look, switch off **Tracking boxes** and **Incoming lane areas**. The numbers continue to update. A silent backup screen recording is saved locally in the docs folder as **FlowPilot-CCTV-Demo.webm**.
+1. Double-click **Start Tracking Demo.cmd**. Leave the service window open. The launcher uses Python 3.10 and installs [dependencies](../requirements.txt) over the internet the first time. The video and models run locally after setup.
+2. Open [Road camera](http://127.0.0.1:5077/tracking.html) if it did not open automatically. The first run analyses about ten seconds of video before playing. It then repeats without a new analysis.
+3. Blue boxes mark moving vehicles. Amber boxes mark vehicles that have stayed near the same spot for at least two seconds.
+4. Switch off **Tracking boxes** and **Lane areas** for a clear view. The numbers continue to update.
 
-## Recordings and timing
+## Set up a road video
 
-The [U.S. DOT Intersection Safety Challenge Stage 1B collection](https://data.transportation.gov/Roadways-and-Bridges/Intersection-Safety-Challenge-Stage-1B-Training-Da/vq7s-mv3v) includes synchronized visual cameras at the Turner-Fairbank Highway Research Center in McLean, Virginia. These are daylight trials from the [public sample](https://catalog.data.gov/dataset/intersection-safety-challenge-stage-1b-sample). Each trial has a single test car and pedestrians. They show light traffic at a controlled facility. They do not establish performance on crowded roads, Indian traffic or active emergencies.
+The repository does not include a video. Our reference clip is a 10-second iStock preview (866517852) of a busy Indian road. It is watermarked and not licensed for redistribution, so it stays on the local computer.
 
-| Recording | Capture time as supplied | Duration | Maximum spread across four source timestamps |
-| --- | --- | --- | --- |
-| [254](../assets/cctv/isc-254.json) | 13 March 2024, 11:03:40 | 23 s | 62.11 ms |
-| [942](../assets/cctv/isc-942.json) | 15 March 2024, 09:41:17 | 34 s | 70.67 ms |
-
-We assigned cameras **8, 5, 6, 7** to the **north, east, south and west** approach regions using the FHWA site diagram and viewing directions in the U.S. DOT ISC Stage 1B ITS DataHub Metadata, figures 2, 17 and 18. The cameras are offset. Only a small part of the north approach near the crossing appears at the left edge of camera 8. Counts can only cover the highlighted areas. The two runs exercise east and west arrivals.
-
-The local **docs/Original-CCTV.zip** archive contains the eight source MP4s, their eight timing files, a source note and the FHWA metadata PDF. The archive and backup screen recording stay outside Git.
-
-The [alignment script](../vision/sync_cctv.py) pairs each original `VisualCamera{camera}_Run_{run}.mp4` with its corresponding `_frame-timing.csv`. For each point on a shared 15 frames per second timeline, it selects the nearest timestamp for each camera. The clips in [assets/cctv](../assets/cctv) are silent 640 × 360 WebM copies of those aligned intervals. Frame counts and indices appear in each manifest. The table reports the original capture times, excluding any browser playback jitter.
-
-To regenerate the files from extracted source pairs in a common folder, run the following commands from the project root with the project dependencies installed.
-
-```powershell
-python vision/sync_cctv.py C:\path\to\source 254 --start 2024-03-13T11:03:40 --seconds 23
-python vision/sync_cctv.py C:\path\to\source 942 --start 2024-03-15T09:41:17 --seconds 34
-```
+1. Save an H.264 MP4 from a fixed camera as `assets/cctv/reference.mp4`. Git ignores MP4 files.
+2. Edit [reference.json](../assets/cctv/reference.json). Set the title, place, source, width and height. `road` outlines the area to count. Each entry in `dividers` is a line between two lanes, listed from top to bottom and ordered from left to right. All points are pixels in the original picture.
+3. Reload the page. It reports a problem if the picture size does not match the setup.
 
 ## How to read the estimates
 
-- [The service](../vision/junction.py) uses OpenCV to decode four aligned frames twice per second. A single YOLOv8n pass on a four-view image detects vehicles and people. Detection results are cached in memory. Playback can pause for analysis on slower machines. No signal commands or simulator events come from this screen.
-- [The dashboard](../tracking.js) matches nearby detections within each view and interpolates boxes between samples. **On approach** counts vehicles inside the marked incoming polygons. **Waiting** counts those that stay near a fixed point there for two seconds or longer. **Moving** covers the remaining approach detections, including stops too short to classify. **Longest wait** refers to the longest current observed stop on approach.
-- Only the designated approach region of each camera contributes to queues. Detections inside the junction appear separately. The tracker does not identify a vehicle across cameras. Small or obscured objects may be missed, detections can flicker and a changed track can reset a wait. Seeking starts a fresh tracking history.
-- These examples may show no waiting vehicles at all, even when a car stops beyond the approach. Use **Simulator** for a heavy-traffic or emergency exercise. These recordings cannot respond to the simulated light.
+- [The service](../vision/road.py) runs YOLOv8n on two frames per second and keeps vehicles whose ground contact is inside the road outline. Results are cached in memory.
+- [The page](../tracking.js) matches nearby detections between samples and moves the boxes smoothly between them. Seeking does not change the counts.
+- Lane numbers are estimates from hand-drawn lines. Vehicles often straddle lanes. Autos have no class of their own and may appear as cars, buses or trucks. Small or hidden vehicles may be missed.
+- We have not measured the counts against hand-labelled footage. This page does not look for emergency vehicles. Use **Custom clips** for that.
+- The recording cannot respond to the simulated signal, and no signal commands or simulator events come from this page.
 
 ## Analyse your own traffic clips
 
@@ -57,7 +43,7 @@ Choose **Custom clips** to open the separate [Camera lab](http://127.0.0.1:5077/
 
 ## Local storage and testing
 
-The [Flask application](../server.py) listens on 127.0.0.1 port 5077. Only selected application files and the eight CCTV videos are served. The CCTV monitor uses an in-memory cache. The following storage details apply to custom clips. The browser sends sampled JPEGs to the same origin. Uploaded clips, filenames, number plates and extracted images are not written to the database. Run ID, time, approach, observed waiting count, alert total and demo flag are stored per sample in `%LOCALAPPDATA%\FlowPilotLab\history.sqlite3`. At startup the service removes entries over 30 days old. Recent analyses shows the last five runs. Saved totals are for review. The vision weights do not update automatically from user footage.
+The [Flask application](../server.py) listens on 127.0.0.1 port 5077. Only selected application files and the road video are served. The road camera uses an in-memory cache. The following storage details apply to custom clips. The browser sends sampled JPEGs to the same origin. Uploaded clips, filenames, number plates and extracted images are not written to the database. Run ID, time, approach, observed waiting count, alert total and demo flag are stored per sample in `%LOCALAPPDATA%\FlowPilotLab\history.sqlite3`. At startup the service removes entries over 30 days old. Recent analyses shows the last five runs. Saved totals are for review. The vision weights do not update automatically from user footage.
 
 From the project folder in PowerShell, after the launcher has installed the dependencies, run the checks below.
 

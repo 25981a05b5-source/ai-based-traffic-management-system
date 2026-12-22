@@ -71,35 +71,6 @@
   overflow: hidden;
   box-shadow: 0 2px 6px #1b294104;
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.caption {
-  gap: 10px;
-  padding: 10px 15px;
-}
-.caption h3 {
-  font-size: 16px;
-}
-.cam {
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  font-weight: 800;
-  color: #69748e;
-}
-.queued {
-  font-size: 12px;
-  margin-left: auto;
-  color: #485670;
-}
-.queued.active {
-  color: #9c5e0d;
-  background: #fff0cb;
-  border-radius: 7px;
-  padding: 2px 6px;
-}
 .scene {
   aspect-ratio: 16/9;
   position: relative;
@@ -538,4 +509,8 @@ footer a {
 
 .monitor [hidden] {
   display: none;
+}
+
+#types {
+  margin: 6px 0 12px;
 }

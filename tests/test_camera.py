@@ -122,10 +122,6 @@ class CameraTests(unittest.TestCase):
             self.assertEqual(client.get("/api/history").json, [])
             with client.get("/tracking.html") as res:
                 self.assertEqual(res.status_code, 200)
-            with client.get("/assets/cctv/isc-254-5.webm", headers={"Range":"bytes=0-31"}) as res:
-                self.assertEqual(res.status_code, 206)
-                self.assertEqual(res.mimetype, "video/webm")
-                self.assertEqual(len(res.data), 32)
 
     def test_live_confirmation_takes_two_samples(self):
         detector = MockDetector()

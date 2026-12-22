@@ -5,7 +5,6 @@ __pycache__/
 *.db
 *.mp4
 *.webm
-!assets/cctv/isc-*.webm
 *.avi
 *.mov
 *.zip

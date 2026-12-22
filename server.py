@@ -18,7 +18,7 @@ import numpy as np
 
 from vision.model import Detector, ROOT
 from vision.tracker import Tracker
-from vision.junction import Junction, MEDIA, RUNS, camera_files, metadata
+from vision.road import Road
 
 HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "FlowPilotLab"
 STATIC = {"index.html", "camera.html", "camera.js", "camera.css",
@@ -27,7 +27,7 @@ STATIC = {"index.html", "camera.html", "camera.js", "camera.css",
 ASSETS = { "logo.svg", "three.min.js", "icons.js", "manrope-latin-wght-normal.woff2"}
 
 
-def create_app(home=HOME, detector=None):
+def create_app(home=HOME, detector=None, road=None):
     app = Flask(__name__, static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=1600000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
     home.mkdir(parents=True, exist_ok=True)
@@ -41,7 +41,7 @@ def create_app(home=HOME, detector=None):
         con.commit()
     lock = Lock()
     streams = OrderedDict()
-    junction = Junction()
+    road = road or Road()
 
     @app.before_request
     def local():
@@ -85,34 +85,33 @@ def create_app(home=HOME, detector=None):
                 except (cv2.error, OSError, ValueError, KeyError, StopIteration):
                     app.logger.exception("Cannot load models")
                     return jsonify(error="Local models unavailable. Open the simulator."), 503
-        return jsonify(ready=True, recordings=list(RUNS))
+        return jsonify(ready=True)
 
-    @app.get("/assets/cctv/<name>")
-    def cctv_video(name):
-        if name not in {file for run in RUNS for file in camera_files(run)}:
-            abort(404)
-        return send_from_directory(MEDIA, name)
+    @app.get("/assets/cctv/reference.mp4")
+    def road_video():
+        return send_from_directory(road.video.parent, road.video.name)
 
-    @app.get("/api/cctv/<int:run>")
-    def recording(run):
-        if run not in RUNS:
-            abort(404)
-        return jsonify(metadata(run))
+    @app.get("/api/road")
+    def recording():
+        with lock:
+            try:
+                return jsonify(road.metadata())
+            except OSError as error:
+                app.logger.warning("No road recording: %s", error)
+                return jsonify(error="No road recording"), 404
 
-    @app.get("/api/cctv/<int:run>/<int:sample>")
-    def detection(run, sample):
-        if run not in RUNS:
-            abort(404)
+    @app.get("/api/road/<int:sample>")
+    def detection(sample):
         with lock:
             if detector is None:
                 abort(503)
             try:
-                return jsonify(junction.read(run, sample, detector))
+                return jsonify(road.read(sample, detector))
             except ValueError:
                 abort(400)
             except (cv2.error, OSError):
-                app.logger.exception("Unavailable CCTV frame")
-                return jsonify(error="One or more camera feeds are unavailable."), 503
+                app.logger.exception("Unavailable road frame")
+                return jsonify(error="Cannot read the road recording."), 503
 
     @app.get("/api/history")
     def history():
