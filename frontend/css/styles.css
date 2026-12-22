@@ -388,6 +388,61 @@ main {
   aspect-ratio: 840/460;
   min-height: 0;
 }
+#map[hidden],
+#stats[hidden],
+#duo[hidden] {
+  display: none;
+}
+#duo {
+  flex: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#duo section {
+  min-width: 0;
+  padding: 16px 18px;
+}
+#duo section + section {
+  border-left: 1px solid var(--line);
+}
+#duo p {
+  margin: 3px 0 11px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#duo canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 840/460;
+  border-radius: 10px;
+}
+#duo dl {
+  margin: 10px 0 0;
+}
+#duo dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+#duo dl div:last-child {
+  border: 0;
+}
+#duo dt {
+  color: var(--muted);
+}
+#duo dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+#duo small {
+  font-size: 12px;
+  color: var(--muted);
+}
 #stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr);
@@ -893,6 +948,13 @@ form .buttons {
   .tools {
     width: 100%;
     justify-content: space-between;
+  }
+  #duo {
+    grid-template-columns: 1fr;
+  }
+  #duo section + section {
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
   .mapcard .seg {
     width: 100%;

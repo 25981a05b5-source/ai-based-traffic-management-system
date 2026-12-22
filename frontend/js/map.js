@@ -154,9 +154,11 @@
     }
   }
   class Plan {
-    constructor(canvas) {
+    // Compact maps share the scenery and use larger labels.
+    constructor(canvas, shared = null) {
       this.canvas = canvas;
-      this.back = scenery();
+      this.compact = Boolean(shared);
+      this.back = shared?.back ?? scenery();
     }
     draw(net, frac) {
       const canvas = this.canvas;
@@ -240,6 +242,17 @@
         if (urgent) box(c, x - 3, y - 3, w + 6, 56, "#ff4459", 12);
         box(c, x, y, w, 50, green ? "#067958" : "#fff", 10);
         c.shadowBlur = 0;
+        if (this.compact) {
+          dot(c, x + 18, y + 25, 7, green ? "#47eaa1" : state === "amber" ? "#f1a731" : "#ed4357");
+          c.fillStyle = green ? "white" : "#29334b";
+          c.font = "bold 24px Manrope, sans-serif";
+          c.textAlign = "left";
+          c.fillText(Traffic.directions[d], x + 34, y + 33);
+          c.font = "bold 28px Manrope, sans-serif";
+          c.textAlign = "right";
+          c.fillText(String(n.q[d].length), x + w - 10, y + 35);
+          return;
+        }
         dot(c, x + 16, y + 16, 4, green ? "#47eaa1" : state === "amber" ? "#f1a731" : "#ed4357");
         c.font = "bold 14px Manrope, sans-serif";
         c.textAlign = "left";

@@ -11,7 +11,7 @@ This document tracks the project brief and feature discussion. The aim is to red
 
 - Use **one four-way junction** with one green approach at a time. Follow the supplied Hanumanthawaka maps with a divided highway, offset side streets and a curved western approach.
 - Give **emergency vehicles first priority**. Simulate yielding, maintain amber and all-red transitions, finish active crossings and keep physical closures in effect.
-- Display **North, East, South and West waiting counts** and the **junction-wide average wait**. Remove the vehicles-passed counter from the dashboard, results and CSV.
+- Display **North, East, South and West waiting counts** and the **junction-wide average wait**. Report **vehicles passed, throughput and maximum queue** for both strategies in Results, the CSV and the side-by-side view, as requirement 08 asks. An earlier decision had removed the vehicles-passed counter.
 - Target an average of **1:30 or less** during AI control. Keep the measured value visible during overload and pause the target during officer control.
 - Give the officer **all four lane controls together**, including individual holds, releases, next-green requests, stopping all lanes, allowing all lanes to rotate and returning control to AI.
 - Support **left turns, straight trips and right turns** from all four directions in both the 3D neighbourhood and overhead view.
@@ -28,6 +28,19 @@ This document tracks the project brief and feature discussion. The aim is to red
 | 06 | Compare dynamic control with fixed timing using measurable results. |
 | 07 | Let users change traffic volume or block a lane during a run and observe the response. |
 | 08 | Show both strategies' queues step by step and report average wait, throughput and maximum queue length. |
+
+### Status
+
+| ID | Status |
+| --- | --- |
+| 01 | Met with one four-way junction. Connected junctions are not built. |
+| 02 | Met. Seven scenarios with random arrivals, or JSON arrivals. |
+| 03 | Met. |
+| 04 | Met. 8–45 s by default, adjustable in Signal settings. An emergency, closure or officer can end a green early. |
+| 05 | Met. 12 s crossings, or 18 s for slower walkers. |
+| 06 | Met. Both strategies receive the same arrivals. |
+| 07 | Met. |
+| 08 | Met. **Side by side** shows both strategies step by step, and Results reports the three measures. |
 
 ## Four requested features
 

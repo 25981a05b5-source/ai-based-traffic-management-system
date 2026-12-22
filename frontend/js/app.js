@@ -8,6 +8,25 @@ const icon = (name) =>
 document.querySelectorAll("[data-icon]").forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
 
 const plan = new Plan($("flat"));
+const strategies = [
+  ["ai", "AI timing"],
+  ["fixed", "Fixed timing"],
+];
+$("duo").innerHTML = strategies
+  .map(
+    ([key, name]) =>
+      '<section aria-label="' +
+      name +
+      '"><h2>' +
+      name +
+      '</h2><p></p><canvas></canvas><dl></dl></section>',
+  )
+  .join("");
+const pair = [...$("duo").children].map((el, i) => ({
+  el,
+  key: strategies[i][0],
+  plan: new Plan(el.querySelector("canvas"), plan),
+}));
 let city = null,
   use3d = false;
 function chooseMap(is3D) {
@@ -71,7 +90,9 @@ let frac = 0,
   dragVolume = false;
 const fields = [
   ["wait", "Average wait", "s"],
-  ["peak", "Longest queue", "vehicles"],
+  ["exits", "Vehicles passed", "vehicles"],
+  ["throughput", "Throughput", "vehicles/hour"],
+  ["peak", "Maximum queue", "vehicles"],
   ["queued", "Waiting now", "vehicles"],
   ["unfinished", "Unfinished trips", "veh"],
   ["longest", "Longest single wait", "s"],
@@ -108,13 +129,14 @@ function plot(data, w, h, max, min = 0) {
     )
     .join("");
 }
-function delta(a, b) {
+const higherIsBetter = ["exits", "throughput"];
+function delta(a, b, key) {
   if (!b && a) return '<span class="delta">No baseline</span>';
   const diff = b ? Math.round(((a - b) * 100) / b) : 0;
   if (!diff) return '<span class="delta">0%</span>';
   return (
     '<span class="delta ' +
-    (diff < 0 ? "good" : "bad") +
+    (diff < 0 !== higherIsBetter.includes(key) ? "good" : "bad") +
     '">' +
     icon(diff > 0 ? "ArrowUp" : "ArrowDown") +
     Math.abs(diff) +
@@ -126,8 +148,29 @@ function asDuration(seconds) {
   const s = Math.ceil(seconds);
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
+// Side by side, the signal panel and officer controls follow the AI junction.
+const shown = () => sim[view === "both" ? "ai" : view];
+function signalText(n) {
+  if (n.phase === "walk") return "People crossing";
+  if (n.phase === "red") return "All lanes stopped";
+  return directions[n.direction] + " " + n.phase;
+}
+function compareSides() {
+  for (const { el, key } of pair) {
+    const m = sim[key].metrics();
+    el.querySelector("p").textContent = signalText(sim[key].nodes[0]);
+    el.querySelector("dl").innerHTML = ["queued", "peak", "wait", "exits", "throughput"]
+      .map((k) => {
+        const [, label, unit] = fields.find(([id]) => id === k);
+        const short = { s: " s", "vehicles/hour": " /hour" }[unit] ?? "";
+        return "<div><dt>" + label + "</dt><dd>" + fmt(m, k) + "<small>" + short + "</small></dd></div>";
+      })
+      .join("");
+  }
+}
 function stats() {
-  const net = sim[view],
+  if (view === "both") return compareSides();
+  const net = shown(),
     n = net.nodes[0],
     m = net.metrics();
   const target = asDuration(Traffic.waitTarget);
@@ -222,7 +265,7 @@ function officerControls(n) {
   });
 }
 function controlStatus() {
-  const net = sim[view],
+  const net = shown(),
     n = net.nodes[0],
     p = net.priority();
   let title = "All lanes stopped",
@@ -277,6 +320,7 @@ function controlStatus() {
   } else $("liveSignal").classList.remove("priority");
   $("liveSignal").innerHTML =
     "<h2>" +
+    (view === "both" ? "AI: " : "") +
     title +
     "</h2><p>" +
     text +
@@ -298,13 +342,14 @@ function controlStatus() {
 }
 function fmt(m, key) {
   if (m[key] === null) return "—";
+  if (key === "throughput") return m[key].toFixed(0);
   return ["wait", "person", "ped", "journey", "ems"].includes(key) ? m[key].toFixed(1) : m[key];
 }
 function analytics() {
   const a = sim.ai.metrics(),
     b = sim.fixed.metrics();
 
-  const main = ["wait", "queued", "peak", "ped", "ems"];
+  const main = ["wait", "exits", "throughput", "peak", "queued", "ped", "ems"];
   const table = (data) =>
     "<table><thead><tr><th>Measure</th><th>AI timing</th><th>Fixed timing</th><th>Change</th></tr></thead><tbody>" +
     data
@@ -318,7 +363,7 @@ function analytics() {
           "</td><td>" +
           fmt(b, k) +
           "</td><td>" +
-          (a[k] === null || b[k] === null ? "—" : delta(a[k], b[k])) +
+          (a[k] === null || b[k] === null ? "—" : delta(a[k], b[k], k)) +
           "</td></tr>",
       )
       .join("") +
@@ -327,7 +372,7 @@ function analytics() {
     table(fields.filter(([k]) => main.includes(k))) +
     '<div class="note">Both strategies received the same ' +
     sim.ai.entries +
-    " vehicles. Average wait includes vehicles still in line.</div>";
+    " vehicles. Average wait includes vehicles still in line. Throughput is the average rate since the start.</div>";
   if (!document.querySelector(".extra").open) return;
   $("extraTable").innerHTML =
     "<table><thead><tr><th>Lane</th><th>Waiting with AI</th><th>Waiting with fixed timing</th></tr></thead><tbody>" +
@@ -409,7 +454,9 @@ function refresh() {
 }
 function draw() {
   if (page !== "simulator") return;
-  (use3d ? city : plan).draw(sim[view], running ? frac : 0.98);
+  const part = running ? frac : 0.98;
+  if (view === "both") pair.forEach((side) => side.plan.draw(sim[side.key], part));
+  else (use3d ? city : plan).draw(sim[view], part);
 }
 function openPage() {
   const info = { simulator: "Hanumanthawaka Junction", analytics: "Results", log: "Event log" };
@@ -428,6 +475,8 @@ function openPage() {
 function setView(key) {
   view = key;
   segments("view", "view", key);
+  $("duo").hidden = key !== "both";
+  $("map").hidden = $("stats").hidden = key === "both";
   refresh();
 }
 function start(next, play = true) {

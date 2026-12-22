@@ -39,6 +39,7 @@
               <div class="seg" id="view" aria-label="Signal timing">
                 <button data-view="ai"><i data-icon="Sparkles"></i>AI timing</button>
                 <button data-view="fixed">Fixed timing</button>
+                <button data-view="both">Side by side</button>
               </div>
               <div class="tools">
                 <time id="elapsed" title="Elapsed simulation time"></time>
@@ -61,6 +62,7 @@
               </div>
             </div>
 
+            <div id="duo" aria-label="AI timing and fixed timing side by side" hidden></div>
             <div id="map" role="group" aria-label="Four-way intersection">
               <canvas id="flat" aria-label="Overhead view"></canvas>
               <div id="street" hidden>

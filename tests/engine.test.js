@@ -25,7 +25,7 @@ test("opposite queues are served separately and the longest starts", () => {
   assert.deepEqual(sim.snapshot().signals[0].lights, ["red", "red", "green", "red"]);
   assert.equal(sim.ai.exits, 1);
   assert.equal(sim.ai.wait, 16);
-  assert.equal(sim.ai.peak, 7);
+  assert.equal(sim.ai.peak, 8);
   assert.equal(sim.ai.metrics().wait, 16 / 17);
   assert.equal(sim.ai.personWait, 32);
   assert.equal(sim.ai.stops, 16);
@@ -491,4 +491,33 @@ test("A road is cleared before the signal moves on, so its last car is not left 
   }
   assert.deepEqual(greens, [0, 1, 3, 2]);
   assert.equal(node.q.flat().length, 0);
+});
+
+test("the maximum queue covers vehicles that arrive at the end of a step", () => {
+  const sim = quiet(Array.from({ length: 10 }, () => car(5, 0, 1))).run(5);
+  for (const net of sim.networks) {
+    assert.equal(net.metrics().queued, 10);
+    assert.equal(net.metrics().peak, 10);
+    assert.deepEqual(net.peakAt, { j: 0, d: 1, t: 5 });
+  }
+});
+
+test("the maximum queue is never below a displayed queue", () => {
+  const sim = new Simulation({ scenario: "festival", seed: 7 });
+  sim.events.push(...[40, 90, 91].flatMap((t) => Array.from({ length: 15 }, () => car(t, 0, 2))));
+  let seen = [0, 0];
+  for (let i = 0; i < 200; i++) {
+    sim.tick();
+    seen = sim.networks.map((n, k) => Math.max(seen[k], ...n.nodes[0].q.map((q) => q.length)));
+    assert.deepEqual(sim.networks.map((n) => n.metrics().peak), seen);
+  }
+});
+
+test("throughput is completed vehicles per hour", () => {
+  const sim = quiet(batch(5, 0));
+  assert.equal(sim.ai.metrics().throughput, 0);
+  sim.run(120);
+  for (const net of sim.networks)
+    assert.equal(net.metrics().throughput, (net.exits * 3600) / 120);
+  assert.equal(sim.ai.exits, 5);
 });

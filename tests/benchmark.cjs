@@ -11,7 +11,7 @@ for (const scenario of Object.keys(presets)) {
     const sim = new Simulation({ scenario, seed }).run(seconds);
     sim.networks.forEach((n, i) => {
       const m = n.metrics();
-      for (const key of ["wait", "peak", "ped"])
+      for (const key of ["wait", "peak", "ped", "exits", "throughput"])
         totals[i][key] = (totals[i][key] || 0) + m[key] / runs;
     });
   }

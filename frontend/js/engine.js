@@ -502,11 +502,6 @@
         n.q.forEach((q, d) => {
           this.discharge(j, d);
           this.wait += q.length;
-
-          if (q.length > this.peak) {
-            this.peak = q.length;
-            this.peakAt = { j, d, t: this.t };
-          }
           if (q.length) {
             const oldest = q[0].kind >= 6 ? q.find((v) => v.kind < 6) : q[0];
             this.longest = Math.max(
@@ -525,12 +520,25 @@
         if (this.traces.length > 240) this.traces.shift();
       }
     }
+    // Called after each step and its scheduled inputs, so the maximum always
+    // covers the queues that the page and snapshots show.
+    measureQueues() {
+      this.nodes.forEach((n, j) =>
+        n.q.forEach((q, d) => {
+          if (q.length > this.peak) {
+            this.peak = q.length;
+            this.peakAt = { j, d, t: this.t };
+          }
+        }),
+      );
+    }
     metrics() {
       const queued = sum(this.nodes.map((n) => sum(n.q.map((q) => q.length))));
       return {
         wait: this.wait / (this.entries || 1),
         waitStatus: this.waitStatus(),
         exits: this.exits,
+        throughput: this.t ? (this.exits * 3600) / this.t : 0,
         peak: this.peak,
         queued,
         person: this.personWait / (this.people || 1),
@@ -654,6 +662,7 @@
           this.networks.forEach((n) => n.event(event));
         }
       }
+      this.networks.forEach((n) => n.measureQueues());
     }
     arrive(j, d, kind, turn) {
       const r = this.routes();

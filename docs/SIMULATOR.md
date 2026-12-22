@@ -23,7 +23,7 @@ The initial morning display starts 129 seconds into the simulation at 1× speed.
 
 ## What to try next
 
-- Switch between **AI timing** and **Fixed timing** on the same junction map. The highlighted lane has green. The numbers on the map show waiting vehicles. Select **Results** to compare strategies, then expand **More statistics and forecasts** for lane counts, trends and predictions.
+- Switch between **AI timing** and **Fixed timing** on the same junction map. Choose **Side by side** to watch both at once with their queues, average wait, vehicles passed, throughput and maximum queue. In that view the signal panel and officer controls follow the AI junction. The highlighted lane has green. The numbers on the map show waiting vehicles. Select **Results** to compare strategies, then expand **More statistics and forecasts** for lane counts, trends and predictions.
 - Adjust the traffic slider, or use **⋯ → Traffic by lane** to vary four approaches separately. Try **Busy north and south** and then **Busy north and west**. Existing vehicles stay in the simulation.
 - Close or reopen any incoming lane. A closure immediately ends its green and triggers clearance. All vehicles on that lane wait for reopening, including emergency vehicles.
 - Dispatch an ambulance, fire engine or police vehicle from any direction. Choose its left, straight or right exit. The adaptive controller gives emergency vehicles first priority. A red arrow marks their route.

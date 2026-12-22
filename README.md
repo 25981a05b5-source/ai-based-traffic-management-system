@@ -148,23 +148,23 @@ This part is not built. The controller already produces what a signal would need
 
 ## Results
 
-### Waiting time
+### Waiting time and throughput
 
-Each row averages **20 runs of 900 simulated seconds**, seeds 1–20, from empty roads under the default settings. Each cell lists **adaptive / fixed**. Times are seconds. Maximum queue is the mean of the peak single-lane counts.
+Each row averages **20 runs of 900 simulated seconds**, seeds 1–20, from empty roads under the default settings. Each cell lists **adaptive / fixed**. Times are seconds and throughput is vehicles per hour. Maximum queue is the mean of the peak single-lane counts.
 
-| Scenario | Vehicle wait | Maximum queue | Pedestrian wait |
-| --- | ---: | ---: | ---: |
-| Morning rush | 22.7 / 61.0 | 11.4 / 25.3 | 23.1 / 39.1 |
-| Evening rush | 22.9 / 61.4 | 11.0 / 26.3 | 23.8 / 38.4 |
-| School dismissal | 45.3 / 78.0 | 27.5 / 46.5 | 30.0 / 41.8 |
-| Weekend | 22.6 / 54.1 | 8.4 / 15.9 | 21.1 / 37.7 |
-| Festival crowds | 46.0 / 73.5 | 18.5 / 32.1 | 32.7 / 39.8 |
-| Heavy rain | 28.2 / 61.7 | 10.8 / 19.4 | 25.9 / 40.4 |
-| Quiet night | 6.8 / 43.8 | 2.0 / 4.1 | 10.9 / 36.1 |
+| Scenario | Vehicle wait | Throughput | Maximum queue | Pedestrian wait |
+| --- | ---: | ---: | ---: | ---: |
+| Morning rush | 22.7 / 61.0 | 1172 / 1102 | 11.4 / 25.3 | 23.1 / 39.1 |
+| Evening rush | 22.9 / 61.4 | 1212 / 1151 | 11.0 / 26.3 | 23.8 / 38.4 |
+| School dismissal | 45.3 / 78.0 | 1409 / 1296 | 27.5 / 46.5 | 30.0 / 41.8 |
+| Weekend | 22.6 / 54.1 | 1058 / 1010 | 8.4 / 15.9 | 21.1 / 37.7 |
+| Festival crowds | 46.0 / 73.5 | 1589 / 1536 | 18.5 / 32.1 | 32.7 / 39.8 |
+| Heavy rain | 28.2 / 61.7 | 1100 / 1057 | 10.8 / 19.4 | 25.9 / 40.4 |
+| Quiet night | 6.8 / 43.8 | 183 / 174 | 2.0 / 4.1 | 10.9 / 36.1 |
 
 A separate check evaluated the running average every second in **847 half-hour runs** across all seven presets at 100% traffic, seeds 1–120 and 413. The highest adaptive average was **85.6 seconds** during school dismissal. These synthetic tests use the default settings without added incidents or officer intervention. Some seeds were used during tuning. The results do not establish performance on a real road.
 
-Average vehicle wait divides accumulated queued vehicle-seconds by all arrivals, including unfinished trips. Raw snapshots retain completed trips for conservation checks. The dashboard and CSV focus on waiting vehicles. Maximum queue is the largest number still waiting on a single approach after service at any tick. Mean pedestrian wait includes time accrued by pending requests. Journey and emergency times cover completed trips only. Check unfinished trips when comparing results.
+Average vehicle wait divides accumulated queued vehicle-seconds by all arrivals, including unfinished trips. Throughput is the number of vehicles that crossed, divided by the elapsed time. Both strategies receive the same arrivals, so throughput differs less than waiting time unless a road is overloaded. Maximum queue is the largest number waiting on a single approach at the end of any step, the same moment the page shows. Results and the CSV include all of these for both strategies. Mean pedestrian wait includes time accrued by pending requests. Journey and emergency times cover completed trips only. Check unfinished trips when comparing results.
 
 ### Recognising emergency vehicles
 
