@@ -66,6 +66,8 @@ score = vehicles waiting
 
 Waiting time counts more (0.42 instead of 0.17) just after an emergency, or when the average wait is heading past 90 seconds. A road whose first vehicle has waited 55 seconds or more is ranked by waiting time, so quiet roads are not forgotten.
 
+Green time follows the queue, from 8 to 45 seconds. When only one or two vehicles are left, they go before the signal moves on. For example, one car arrives on North, then 10 cars wait on East, 5 on South and 7 on West. The order is North, East, West, South. All roads are clear after 50 seconds, against 114 seconds with fixed 30-second greens.
+
 Some requests come before the score, in this order:
 
 1. **Emergency vehicle.** Its road is next.
@@ -152,15 +154,15 @@ Each row averages **20 runs of 900 simulated seconds**, seeds 1–20, from empty
 
 | Scenario | Vehicle wait | Maximum queue | Pedestrian wait |
 | --- | ---: | ---: | ---: |
-| Morning rush | 24.3 / 61.0 | 11.8 / 25.3 | 24.8 / 39.1 |
-| Evening rush | 23.9 / 61.4 | 11.8 / 26.3 | 23.8 / 38.4 |
-| School dismissal | 49.3 / 78.0 | 28.8 / 46.5 | 30.4 / 41.8 |
-| Weekend | 23.2 / 54.1 | 8.4 / 15.9 | 21.2 / 37.7 |
-| Festival crowds | 51.0 / 73.5 | 19.8 / 32.1 | 32.6 / 39.8 |
-| Heavy rain | 31.0 / 61.7 | 10.5 / 19.4 | 27.8 / 40.4 |
+| Morning rush | 22.7 / 61.0 | 11.4 / 25.3 | 23.1 / 39.1 |
+| Evening rush | 22.9 / 61.4 | 11.0 / 26.3 | 23.8 / 38.4 |
+| School dismissal | 45.3 / 78.0 | 27.5 / 46.5 | 30.0 / 41.8 |
+| Weekend | 22.6 / 54.1 | 8.4 / 15.9 | 21.1 / 37.7 |
+| Festival crowds | 46.0 / 73.5 | 18.5 / 32.1 | 32.7 / 39.8 |
+| Heavy rain | 28.2 / 61.7 | 10.8 / 19.4 | 25.9 / 40.4 |
 | Quiet night | 6.8 / 43.8 | 2.0 / 4.1 | 10.9 / 36.1 |
 
-A separate check evaluated the running average every second in **847 half-hour runs** across all seven presets at 100% traffic, seeds 1–120 and 413. The highest adaptive average was **83.7 seconds** during school dismissal. These synthetic tests use the default settings without added incidents or officer intervention. Some seeds were used during tuning. The results do not establish performance on a real road.
+A separate check evaluated the running average every second in **847 half-hour runs** across all seven presets at 100% traffic, seeds 1–120 and 413. The highest adaptive average was **85.6 seconds** during school dismissal. These synthetic tests use the default settings without added incidents or officer intervention. Some seeds were used during tuning. The results do not establish performance on a real road.
 
 Average vehicle wait divides accumulated queued vehicle-seconds by all arrivals, including unfinished trips. Raw snapshots retain completed trips for conservation checks. The dashboard and CSV focus on waiting vehicles. Maximum queue is the largest number still waiting on a single approach after service at any tick. Mean pedestrian wait includes time accrued by pending requests. Journey and emergency times cover completed trips only. Check unfinished trips when comparing results.
 

@@ -389,7 +389,9 @@
           const nearDeadline = other.old + amber + allRed + this.options.min >= waitTarget;
           const batch = protect ? this.options.max : hold;
           const keep = n.age < batch || (!nearDeadline && other.score < active.score + 3);
-          best = keep && (protect || !nearDeadline || n.age < (busy ? 25 : 12)) ? active : other;
+          // Let the last one or two vehicles through instead of making them wait a full rotation.
+          const tail = active.count <= 2 && !nearDeadline;
+          best = tail || (keep && (protect || !nearDeadline || n.age < (busy ? 25 : 12))) ? active : other;
         }
       } else if (this.t > 0 && ranked.length > 1 && best.d === n.prev) best = ranked[1];
       const why =

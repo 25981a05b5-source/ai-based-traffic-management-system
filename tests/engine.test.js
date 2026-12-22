@@ -475,3 +475,20 @@ test("a camera upgrade cannot reinsert a vehicle that already departed", () => {
   assert.equal(sim.ai.emergencyState(), null);
   assert.throws(() => sim.add({ type: "ems", upgrade: -1, d: 0, j: 0, kind: 8 }));
 });
+
+test("A road is cleared before the signal moves on, so its last car is not left behind", () => {
+  const sim = new Simulation({ external: true });
+  const add = (d, n) => {
+    for (let i = 0; i < n; i++) sim.add({ type: "arrival", j: 0, d, kind: 0 });
+  };
+  add(0, 1);
+  const greens = [];
+  const node = sim.ai.nodes[0];
+  for (let t = 0; t < 60; t++) {
+    if (t === 2) [10, 5, 7].forEach((n, i) => add(i + 1, n));
+    sim.tick();
+    if (node.phase === "green" && greens.at(-1) !== node.direction) greens.push(node.direction);
+  }
+  assert.deepEqual(greens, [0, 1, 3, 2]);
+  assert.equal(node.q.flat().length, 0);
+});
