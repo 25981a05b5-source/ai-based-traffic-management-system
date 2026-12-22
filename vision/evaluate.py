@@ -20,11 +20,12 @@ def evaluate(data, previews=False):
         stats = by_source.setdefault(source, {k: [0]*4 for k in
                                       ("tested", "vehicle_found", "correct", "wrong_service_alert")})
         stats["tested"][label] += 1
-        # A duplicate frame tests the event path, not temporal reliability.
+        # Repeated frames test the event path, not temporal reliability.
         tracker = Tracker()
         tracker.process(image, detector, 0)
-        result = tracker.process(image, detector, 1)
-        services = {e["kind"]-5 for e in result["events"]}
+        first = tracker.process(image, detector, 1)
+        result = tracker.process(image, detector, 2)
+        services = {e["kind"]-5 for e in first["events"]+result["events"] if e["type"] == "ems"}
         stats["vehicle_found"][label] += int(bool(result["objects"]))
         stats["wrong_service_alert"][label] += int(bool(services - {label}))
         correct = services == ({label} if label else set())

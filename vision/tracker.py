@@ -3,6 +3,8 @@ from math import hypot
 
 from vision.model import KINDS, NAMES, VEHICLES, crop
 
+STRONG = .88
+
 
 def iou(a, b):
     x, y, w, h = a
@@ -52,7 +54,8 @@ class Track:
                     self.score = float(scores[best])
             self.hits = self.hits + 1 if label == self.candidate and 0 < gap <= 1 else 1
             self.candidate = label
-            if label and self.hits >= 2:
+            # A weak match needs a third sample. Clear ones confirm on the second.
+            if label and self.hits >= (2 if self.score >= STRONG else 3):
                 self.responder = label
 
         event = None

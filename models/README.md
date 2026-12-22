@@ -39,7 +39,7 @@ The head uses class-weighted cross entropy, Adam and validation loss for checkpo
 
 The [classifier metrics](metrics.json) cover 138 test inputs. Taking the highest score alone gave 122 correct classifications (88.4%). Applying the alert cutoffs gave 123 correct classifications (89.1%), up from 112 (81.2%) with the previous model. Neither score measures full camera performance.
 
-[The complete pipeline check](pipeline.json) uses YOLO, classification and two-frame confirmation. Each test image is repeated twice. An emergency example counts as correct only when the expected service alerts without another service alert. A negative is correct when no emergency alert fires, even if no vehicle is found.
+[The complete pipeline check](pipeline.json) uses YOLO, classification and repeated-frame confirmation. Each test image is repeated three times, because a match below 0.88 needs a third sample. An emergency example counts as correct only when the expected service alerts without another service alert. A negative is correct when no emergency alert fires, even if no vehicle is found.
 
 | Indian dataset test inputs | Previous model | Current model |
 | --- | ---: | ---: |
@@ -64,6 +64,7 @@ Download both archives from the links above without extracting them. Use the fil
 $python = "$env:LOCALAPPDATA\FlowPilotLab\runtime\Scripts\python.exe"
 $data = "$env:LOCALAPPDATA\FlowPilotLab"
 & $python -m vision.train --data $data
+& $python -m vision.export
 & $python -m vision.evaluate --data $data
 ```
 
