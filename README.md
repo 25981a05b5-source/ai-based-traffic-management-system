@@ -1,93 +1,149 @@
 # AI Based Traffic Management System
 
-**FlowPilot** is a local prototype for comparing traffic signals at one four-way junction. Only one incoming lane can have green at a time, even when opposite approaches are busy. It combines a statistical arrival forecast with queue-based decision rules. Use it to explore the effects of congestion, blocked lanes, pedestrians, emergency vehicles and manual intervention.
+**FlowPilot** reads traffic video, works out which vehicles are waiting on each road, and decides which road gets the green light. If it recognises an ambulance, fire engine or police vehicle, that road goes first.
 
-## Road camera demonstration
+> **Prototype status:** the video analysis and signal decisions run for real on your computer. The signal they change is a simulated one. No physical traffic light is connected yet. See [Connecting a real signal](#connecting-a-real-signal).
 
-Double-click **Start Tracking Demo.cmd** on Windows. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time. Both Windows launchers open the [Road camera](http://127.0.0.1:5077/tracking.html) page. It plays one fixed-camera road video and tracks the vehicles in it. The summary shows moving and waiting vehicles in each lane, vehicle types and the longest wait. A vehicle counts as waiting after about two seconds near the same spot.
+## How it works
 
-**The video is not included in this repository**, because our reference clip is a stock preview that we cannot redistribute. To use the page, save your own H.264 video as `assets/cctv/reference.mp4` and set its lane positions in [reference.json](assets/cctv/reference.json). See [the camera guide](docs/CAMERA.md). The simulator and **Custom clips** work without it.
+```mermaid
+flowchart TD
+    A[Traffic video, one camera per road] -->|1 frame per second| B[Find vehicles: YOLOv8n]
+    B --> C[Track each vehicle and check if it has stopped]
+    B --> D[Check for ambulance, fire engine or police]
+    C -->|arrival event| E[Signal controller]
+    D -->|emergency event| E
+    E --> F[Green, amber or red for each road]
+    F --> G[Vehicles leave and the queue gets shorter]
+    G -->|decide again every second| E
+```
 
-The page analyses recorded footage only. It does not control the simulated signals.
+### Step 1: The camera data
 
-## Camera lab and emergency detection
+Each road (North, East, South, West) has its own video. Once per second, the page takes one picture from each video and sends it to a small server on the same computer. The pictures are not saved.
 
-Select **Custom clips** to analyse one to four local videos. The lab uses OpenCV and YOLOv8n to locate vehicles. A classifier trained with Indian traffic examples distinguishes ordinary vehicles, ambulances, fire engines and police vehicles. It looks at the whole vehicle and separately at the roof, where a siren light bar sits. Two matching samples of the same vehicle trigger simulated priority. The four counters estimate how many vehicles are currently waiting in each camera view.
+### Step 2: From picture to vehicles
 
-Choose **View in simulator** after pausing or completing an analysis to compare AI and fixed timing with the same detected events. The signal affects the simulation only. The camera service is optional and the existing offline 3D simulator still runs from its folder.
+[The detector](vision/model.py) finds cars, motorbikes, buses, trucks and bicycles. [The tracker](vision/tracker.py) follows each one from second to second and turns what it sees into an event:
 
-Read the [Camera lab guide](docs/CAMERA.md) and [training and evaluation notes](models/README.md). The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16 fire engine examples and 10 of 17 police examples in the Indian dataset test split using repeated stills. There was one false alert among 12 ordinary examples in that split. In seven clips of ordinary moving traffic it raised one false alert, on a parked red trailer. It judges appearance only. It cannot hear a siren or tell whether the lights are flashing.
-
-## 3D street view
-
-The simulator opens at a stylised **Hanumanthawaka Junction in Visakhapatnam**. The layout follows the supplied photographs and maps. The north and south approaches form the divided Vizag–Srikakulam Highway. Police Quarters Road enters from the east and Mudasarlova Road curves in from the west. A service road skirts a planted island. Its traffic is outside the simulation. Road widths, curves, buildings and vegetation are illustrative. Each approach has one queue counter and one signal. All traffic uses the same road geometry in 2D and 3D.
-
- Drag to orbit, double-click or use **+** and **−** to zoom, and press the frame icon to reset the camera. With the 3D view focused, arrow keys rotate and **Home** resets. Choose **2D** for the overhead map and **3D** to return without restarting the simulation. Browsers without WebGL use the overhead map automatically.
-
-The road scene is an original illustration. It uses left-hand traffic, Telugu and English shop signs, roadside carts, rooftop water tanks and palms. Only the front of a long queue may fit on screen. The labels show the complete vehicle count for each incoming lane. The controller and event rules are the same in both views.
-
-## Try it in one minute
-
-1. Open [index.html](index.html) in Chrome or Edge. The application runs offline from its folder. No installation or login is required.
-2. Click **Run demo** at the top, then **Start demo**. This replaces the current simulation. The drill runs for 120 simulated seconds at double speed and pauses automatically.
-3. Watch the single intersection as heavy north–south traffic builds. A pedestrian requests extra time. The east lane closes and an ambulance arrives from the west. An officer later intervenes and hands control back.
-4. Open **Results** to compare emergency waits, average waits, queues and pedestrian delay. Open **⋯ → Event log & replay** to inspect signal changes or save a scenario.
-
-The initial morning display starts 129 seconds into the simulation at 1× speed. The green arrow traces the most recent departure, and the signal panel names its route. **Reset** clears inputs and returns to zero. **Step** pauses and advances by one second. The clock stops while a dialog is open, while reviewing results or the event log, and when the page is hidden. Each run is limited to 24 simulated hours. Save a scenario before replacing it or closing the page.
-
-![FlowPilot simulator preview](docs/preview.png)
-
-## What to try next
-
-- Switch between **AI timing** and **Fixed timing** on the same junction map. The highlighted lane has green. The numbers on the map show waiting vehicles. Select **Results** to compare strategies, then expand **More statistics and forecasts** for lane counts, trends and predictions.
-- Adjust the traffic slider, or use **⋯ → Traffic by lane** to vary four approaches separately. Try **Busy north and south** and then **Busy north and west**. Existing vehicles stay in the simulation.
-- Close or reopen any incoming lane. A closure immediately ends its green and triggers clearance. All vehicles on that lane wait for reopening, including emergency vehicles.
-- Dispatch an ambulance, fire engine or police vehicle from any direction. Choose its left, straight or right exit. The adaptive controller gives emergency vehicles first priority. A red arrow marks their route.
-- Request a 12-second pedestrian phase or an extended 18-second crossing. All directions stop during the crossing. An officer request cannot cancel a crossing already underway.
-- **Officer control** opens four live rows. **Hold** stops a lane and **Allow** returns it to the rotation. **Go next** enables the selected lane and requests its next green. **Stop all** and **Allow all** change the entire junction in one click. Allowed lanes take turns. A stop order can end green early, followed by amber and all-red. Closed lanes stay blocked. An emergency temporarily overrides holds, including **Stop all**, while leaving the officer’s settings intact. A physical lane closure still blocks that approach. **Return to AI** resumes adaptive timing. There is no authentication in this sandbox.
-
-![Officer controls](docs/officer.png)
-
-- Adjust green limits and bus priority in **⋯ → Signal settings**. Applying restarts the same scheduled inputs. **Replay from start** uses the recorded seed and input schedule. **Save scenario** stores those inputs and settings, not a paused session or video.
-
-## Emergency priority
-
-1. Choose **AI timing → Emergency vehicle**, select the type, approach and route, then choose **Dispatch vehicle**. Press Play if paused.
-2. Ordinary vehicles are assumed to yield a clear passage beside the queue. The first responder on an open approach gets priority over ordinary traffic, pending pedestrian requests and officer holds. Responders on open approaches are served in order of arrival. A blocked request retains its place until the approach reopens.
-3. A conflicting green can end early, including before its normal minimum. The simulator retains 3 seconds of amber and 2 seconds of all-red. A pedestrian crossing already in progress finishes in full. Only one approach can receive green. The route arrow shows intent even while the responder is waiting.
-4. The simulation counts the wait until the responder departs the stop line. Afterward, officer settings remain in force or AI timing gives extra priority to delayed queues. The fixed comparison uses its original rotation and queue order.
-
-The example in **Run demo** measures an ambulance wait of **5 seconds under AI timing** and **38 seconds under fixed timing**. These figures depend on synthetic arrivals, the simulated yielding space and the event schedule.
-
-![Emergency route](docs/emergency.png)
-
-## Controller and assumptions
-
-The single-lane presets generate 30% of the earlier paired-direction arrival rates to reflect the lower capacity. This affects generated traffic only. The simulator generates seeded arrivals for morning, evening, school dismissal, weekend, festival, rain and quiet-night scenarios. It can also accept individual simulated arrivals. Both strategies share traffic, pedestrian requests, lane closures and emergency arrivals. The fixed strategy deliberately has no officer or emergency priority. When testing emergency handling this compares complete policies, not timing alone.
-
-A time-of-day kernel regression model learns from seven synthetic reference days, merges completed five-minute bins and adjusts forecasts with recent arrival errors. The controller uses short-term expected demand on each approach. Analytics shows predicted arrivals for three consecutive five-minute windows. Each forecast is checked at the end of its target window. Learning is local to the run. The demand generator and reference profiles share assumptions.
-
-The signal policy scores lanes by queue length, oldest wait, forecast and bus priority. It increases the influence of waiting time during recovery. The controller groups pedestrian requests under sustained demand while preserving the 12 or 18 second protected crossing. The threshold for requesting a switch rises from 44 to 60 seconds when at least 12 vehicles are queued. Minimum greens, emergencies and clearance can add time.
-
-### Average wait target
-
-**1:30** is the adaptive target for the running average across the junction. The four counters show the full queues. The timer rounds up to the next whole second. The controller compares the remaining wait budget against the delay the current queues could accumulate over one rotation of nonempty lanes. At risk, it favours older queues and allows a busy green to run up to its configured limit to reduce time lost to switching.
-
-Officer mode pauses the target while counting actual waiting time. Handing back control keeps that history and restores the target. Fixed timing remains the comparison. A prolonged closure, heavy overload or a backlog from manual control can push the average above 90 seconds. The simulator flags this and preserves the measured wait. Individual vehicles may wait longer than the average.
-
-| Simulation setting | Default |
+| What the camera sees | Event sent |
 | --- | --- |
-| AI green range | 8–45 s |
-| Fixed green | 30 s per lane in north → east → south → west order, skipping closed lanes and allowing requested pedestrian phases |
-| Transition | 3 s amber, then 2 s all red |
-| Incoming service | One vehicle per tick at most. Assumed gaps are 1 s for bikes, autos and bicycles, 2 s for buses, trucks and fire engines, and 1.2 s otherwise. Rain adds 0.45 s. Fractional time carries over in continuous queues |
-| Assumed riders | Car 2, motorbike 1, auto 3, bus 24, truck 1, bicycle 1, ambulance 2, fire engine 3, police 2 |
+| A vehicle stays in nearly the same place for 2 seconds | `arrival`: one more vehicle is waiting on this road |
+| The same vehicle looks like an ambulance, fire engine or police vehicle in 2 pictures in a row | `ems`: emergency vehicle on this road |
 
-Each vehicle receives a route on arrival. Synthetic traffic uses a separate seeded draw with 30% left, 40% straight and 30% right, shared by both strategies. Route changes do not affect the arrival sequence. The front of each queue and its curved turning paths are drawn in both views. Vehicles leave the queue at the stop line. Travel beyond it is illustrative. The simulation omits receiving-road congestion, detailed vehicle physics, lane changes and real sensor errors.
+Each vehicle is reported as waiting only once, so it is not counted again every second. If a waiting vehicle is later recognised as an emergency vehicle, its entry is upgraded.
 
-The mixed-vehicle service gaps replace the previous 2 s base gap and apply equally to both strategies. They are uncalibrated simulation assumptions. Changing the gaps changes capacity, so compare policies within the same model version.
+### Step 3: The message to the signal controller
 
-## Reproducible evaluation
+An event is a small piece of data. This one means "at second 3, an ambulance is on the East road":
+
+```json
+{ "t": 3, "type": "ems", "j": 0, "d": 1, "kind": 6 }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `t` | Time in seconds |
+| `type` | `arrival` for a waiting vehicle, `ems` for an emergency vehicle |
+| `j` | Junction number, always 0 because there is one junction |
+| `d` | Road: 0 North, 1 East, 2 South, 3 West |
+| `kind` | 0 car, 1 motorbike, 2 auto, 3 bus, 4 truck, 5 bicycle, 6 ambulance, 7 fire engine, 8 police |
+
+The camera cannot tell autos apart yet, so it reports them as another vehicle type.
+
+### Step 4: Choosing which road gets green
+
+[The controller](engine.js) keeps a queue for each road and decides again every second. In normal traffic, each road with waiting vehicles gets a score, and a higher score means a stronger claim to green:
+
+```text
+score = vehicles waiting
+      + 0.17 × seconds the first vehicle has waited
+      + 0.8  × vehicles expected in the next few seconds
+      + 1.8  × buses near the front
+```
+
+Waiting time counts more (0.42 instead of 0.17) just after an emergency, or when the average wait is heading past 90 seconds. A road whose first vehicle has waited 55 seconds or more is ranked by waiting time, so quiet roads are not forgotten.
+
+Some requests come before the score, in this order:
+
+1. **Emergency vehicle.** Its road is next.
+2. **Pedestrian who has waited too long.** All roads stop for a protected crossing.
+3. **Traffic officer.** The officer chooses which roads may go.
+4. **Normal traffic**, using the score above.
+
+A crossing that has already started always finishes, even for an ambulance.
+
+### Step 5: Changing the light safely
+
+The controller never jumps straight from one green to another. Only one road has green at a time.
+
+```text
+green (8 to 45 s)  →  amber (3 s)  →  all red (2 s)  →  green for the next road
+```
+
+An emergency can end a green before 8 seconds, but amber and all red always run in full.
+
+### Step 6: Letting the vehicles go
+
+While a road is green, vehicles leave its queue one by one, about 1 to 2 seconds apart depending on size. In the simulator the queue then gets shorter and the controller decides again.
+
+## A real example, second by second
+
+[This input](examples/camera-ambulance.json) uses the same messages the camera sends. Cars are waiting on North, then an ambulance is detected on East.
+
+| Second | Light | What happens |
+| ---: | --- | --- |
+| 0 | 🟢 North | North has the longest queue |
+| 3 | 🟡 North | Ambulance detected on East, so North starts to stop |
+| 6 | 🔴 All roads | The junction clears |
+| 8 | 🟢 East | The ambulance goes first, **5 seconds after it was detected** |
+| 16 | 🟡 East | East has had its 8 seconds, and North has waited longest |
+| 21 | 🟢 North | North gets its turn back |
+
+Run it yourself with [Node.js](https://nodejs.org) 22 or later:
+
+```sh
+node simulate.cjs examples/camera-ambulance.json 25 --stream
+```
+
+Every line of the output is the signal state after one more second. This is the line where the ambulance gets green, shortened:
+
+```json
+{ "t": 9, "signals": [{ "phase": "green", "lights": ["red", "green", "red", "red"],
+  "queues": [2, 1, 0, 0], "reason": "Ambulance priority · East lane." }] }
+```
+
+`lights` and `queues` are in the order North, East, South, West.
+
+## Try it with video
+
+1. On Windows, double-click **Start Camera Lab.cmd**. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time.
+2. Choose **Custom clips**.
+3. Add one video for each road you want to test. Use a fixed camera facing the queue.
+4. Drag a box around the queue in each video, then choose **Analyse**.
+5. Watch the signal panel. It shows the current light, the reason and any emergency vehicle.
+6. Choose **View in simulator** to replay the same traffic and compare AI timing with fixed timing.
+
+A recorded video cannot react to the light, so its vehicles do not move when the signal turns green. The simulator shows that part.
+
+The separate **Road camera** page (**Start Tracking Demo.cmd**) only counts vehicles in each lane of one video. It does not send events to the signal. Its video is not included in this repository. See [the camera guide](docs/CAMERA.md) to add your own.
+
+To try the simulator alone, open [index.html](index.html) in Chrome or Edge. It needs no installation. See [the simulator guide](docs/SIMULATOR.md).
+
+## Connecting a real signal
+
+This part is not built. The controller already produces what a signal would need every second: one light state per road, in `signals[0].lights`. A real installation would also need:
+
+- **Live cameras** in place of recorded videos.
+- **An adapter** that passes the light states to the junction's signal controller, using that controller's approved interface.
+- **Independent safety hardware** that blocks conflicting greens and falls back to fixed timing if the software, camera or network fails.
+- **Field testing and approval** from the traffic authority.
+
+[The integration guide](docs/INTEGRATION.md) lists every input and output.
+
+## Results
+
+### Waiting time
 
 Each row averages **20 runs of 900 simulated seconds**, seeds 1–20, from empty roads under the default settings. Each cell lists **adaptive / fixed**. Times are seconds. Maximum queue is the mean of the peak single-lane counts.
 
@@ -105,19 +161,30 @@ A separate check evaluated the running average every second in **847 half-hour r
 
 Average vehicle wait divides accumulated queued vehicle-seconds by all arrivals, including unfinished trips. Raw snapshots retain completed trips for conservation checks. The dashboard and CSV focus on waiting vehicles. Maximum queue is the largest number still waiting on a single approach after service at any tick. Mean pedestrian wait includes time accrued by pending requests. Journey and emergency times cover completed trips only. Check unfinished trips when comparing results.
 
-## Files and integration
+### Recognising emergency vehicles
 
-- [Original requirements and discussion](REQUIREMENTS.md)
-- [Offline integration guide](docs/INTEGRATION.md) · JSON input, snapshot output and optional Node adapter
-- [Guided drill input](examples/commute.json) and [individual arrivals](examples/arrivals.json)
-- [Simulation engine](engine.js), [shared junction geometry](junction.js), [3D street renderer](street.js), [overhead renderer](map.js), [dashboard](app.js) and [automated checks](tests/engine.test.js)
+The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16 fire engine examples and 10 of 17 police examples in the Indian dataset test split using repeated stills. There was one false alert among 12 ordinary examples in that split. In seven clips of ordinary moving traffic it raised one false alert, on a parked red trailer. It judges appearance only. It cannot hear a siren or tell whether the lights are flashing. See the [training and evaluation notes](models/README.md).
 
-For developers with Node.js 22 or later, run the following in the project directory. No npm install is needed.
+## Project files
 
-```sh
+| File | Job |
+| --- | --- |
+| [camera.js](camera.js) | Takes pictures from the videos and passes events to the controller |
+| [server.py](server.py) | Local server that runs the detection |
+| [vision/model.py](vision/model.py) | Finds vehicles and recognises emergency vehicles |
+| [vision/tracker.py](vision/tracker.py) | Follows vehicles and creates events |
+| [engine.js](engine.js) | Keeps the queues and decides the signal |
+| [app.js](app.js), [street.js](street.js), [map.js](map.js), [junction.js](junction.js) | Simulator screen, in 3D and 2D |
+| [tracking.js](tracking.js), [vision/road.py](vision/road.py) | Road camera page |
+
+More detail: [original requirements](REQUIREMENTS.md), [camera guide](docs/CAMERA.md), [simulator guide](docs/SIMULATOR.md), [integration guide](docs/INTEGRATION.md).
+
+Run the checks after the launcher has installed the dependencies:
+
+```powershell
+& "$env:LOCALAPPDATA\FlowPilotLab\runtime\Scripts\python.exe" -m unittest discover -s tests -p "test_*.py"
 node --test tests/engine.test.js tests/tracking.test.js
 node tests/benchmark.cjs 900 20
-node simulate.cjs examples/commute.json 120
 ```
 
 ## Scope

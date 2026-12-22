@@ -1,0 +1,12 @@
+{
+  "scenario": "morning",
+  "external": true,
+  "events": [
+    { "t": 0, "type": "arrival", "j": 0, "d": 0, "kind": 0 },
+    { "t": 0, "type": "arrival", "j": 0, "d": 0, "kind": 1 },
+    { "t": 1, "type": "arrival", "j": 0, "d": 0, "kind": 0 },
+    { "t": 2, "type": "arrival", "j": 0, "d": 0, "kind": 3 },
+    { "t": 2, "type": "arrival", "j": 0, "d": 1, "kind": 0 },
+    { "t": 3, "type": "ems", "j": 0, "d": 1, "kind": 6 }
+  ]
+}
