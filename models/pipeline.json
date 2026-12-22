@@ -1,0 +1,62 @@
+{
+  "classes": [
+    "Ordinary",
+    "Ambulance",
+    "Fire engine",
+    "Police"
+  ],
+  "by_source": {
+    "indian": {
+      "tested": [
+        12,
+        31,
+        16,
+        17
+      ],
+      "vehicle_found": [
+        12,
+        28,
+        12,
+        16
+      ],
+      "correct": [
+        11,
+        25,
+        11,
+        10
+      ],
+      "wrong_service_alert": [
+        1,
+        2,
+        0,
+        2
+      ]
+    },
+    "cars": {
+      "tested": [
+        53,
+        9,
+        0,
+        0
+      ],
+      "vehicle_found": [
+        39,
+        9,
+        0,
+        0
+      ],
+      "correct": [
+        50,
+        9,
+        0,
+        0
+      ],
+      "wrong_service_alert": [
+        3,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

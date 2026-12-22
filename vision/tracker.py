@@ -1,0 +1,111 @@
+"""Per-approach two-pass IoU tracker. All timestamps are in media seconds."""
+from math import hypot
+
+from vision.model import KINDS, NAMES, VEHICLES, crop
+
+
+def iou(a, b):
+    x, y, w, h = a
+    u, v, p, q = b
+    overlap = max(0, min(x+w, u+p)-max(x, u)) * max(0, min(y+h, v+q)-max(y, v))
+    return overlap / (w*h + p*q - overlap)
+
+
+def centre(box):
+    x, y, w, h = box
+    return x+w/2, y+h/2
+
+
+class Track:
+    def __init__(self, number, box, t):
+        self.number, self.box, self.last = number, box, t
+        self.velocity = (0, 0)
+        self.anchor, self.since = centre(box), t
+        self.candidate = self.hits = self.responder = 0
+        self.score = 0
+        self.sent = None
+
+    def prediction(self, t):
+        x, y, w, h = self.box
+        dx, dy = self.velocity
+        return [x+dx*(t-self.last), y+dy*(t-self.last), w, h]
+
+    def update(self, frame, detection, t, detector):
+        box, confidence, vehicle = detection
+        cx, cy = centre(box)
+        ox, oy = centre(self.box)
+        gap = t - self.last
+        if gap:
+            self.velocity = ((cx-ox)/gap, (cy-oy)/gap)
+        if gap > 1 or hypot(cx-self.anchor[0], cy-self.anchor[1]) > max(3, min(box[2:])*.09):
+            self.anchor, self.since = (cx, cy), t
+        self.box, self.last = box, t
+        waiting = t - self.since >= 2
+        if not self.responder:
+            label = 0
+            # Don't infer a service from a tiny crop, a weak match, or a bicycle.
+            if min(box[2:]) >= 36 and vehicle != 1 and confidence >= .35:
+                scores = detector.classify(crop(frame, box))
+                best = int(scores.argmax())
+                if best and float(scores[best]) >= detector.threshold[best]:
+                    label = best
+                    self.score = float(scores[best])
+            self.hits = self.hits + 1 if label == self.candidate and 0 < gap <= 1 else 1
+            self.candidate = label
+            if label and self.hits >= 2:
+                self.responder = label
+
+        event = None
+        if self.responder and self.sent != "ems":
+            event = dict(type="ems", kind=5+self.responder, track=self.number, upgrade=self.sent=="arrival")
+            self.sent = "ems"
+        elif waiting and not self.sent and not self.candidate:
+            event = dict(type="arrival", kind=KINDS[vehicle], track=self.number)
+            self.sent = "arrival"
+
+        label = self.responder or self.candidate
+        return dict(id=self.number, box=box, waiting=waiting, seconds=t-self.since,
+                    vehicle=VEHICLES[vehicle],
+                    label=NAMES[label] if label else VEHICLES[vehicle],
+                    score=round(self.score if label else confidence, 3),
+                    emergency=bool(self.responder), pending=bool(label and not self.responder)), event
+
+
+class Tracker:
+    def __init__(self):
+        self.tracks = {}
+        self.serial = 0
+
+    def process(self, frame, detector, t):
+        detections = detector.boxes(frame)
+        self.tracks = {i: obj for i, obj in self.tracks.items() if t-obj.last <= 2}
+        free = set(self.tracks)
+        assignments = {}
+        # Associate strong detections first, then recover weak matches to existing tracks.
+        for high in (True, False):
+            pairs = []
+            for j, (box, confidence, _) in enumerate(detections):
+                if (confidence >= .35) != high:
+                    continue
+                for i in free:
+                    obj = self.tracks[i]
+                    overlap = max(iou(box, obj.prediction(t)), iou(box, obj.box))
+                    if overlap >= (.23 if high else .35):
+                        pairs.append((overlap, i, j))
+            for _, i, j in sorted(pairs, reverse=True):
+                if j not in assignments and i in free:
+                    assignments[j] = self.tracks[i]
+                    free.remove(i)
+        objects, events = [], []
+        for j, detection in enumerate(detections):
+            if j not in assignments:
+                if detection[1] < .35:
+                    continue
+                self.serial += 1
+                assignments[j] = self.tracks[self.serial] = Track(self.serial, detection[0], t)
+            obj, event = assignments[j].update(frame, detection, t, detector)
+            objects.append(obj)
+            if event:
+                events.append(event)
+        return dict(objects=objects, events=events, waiting=sum(o["waiting"] for o in objects))
+
