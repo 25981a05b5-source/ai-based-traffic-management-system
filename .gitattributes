@@ -1,0 +1,7 @@
+# Windows launchers need CRLF, including in ZIP downloads
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.webm binary
+*.onnx binary
+*.npz binary
+*.woff2 binary

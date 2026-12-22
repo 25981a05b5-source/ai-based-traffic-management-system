@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FlowPilot · AI Traffic Management System</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <a class="brand" href="#simulator"><img src="assets/logo.svg" alt="" />FlowPilot</a>
+        <h1 id="title">Hanumanthawaka Junction</h1>
+        <nav>
+          <a class="back" href="#simulator" hidden><i data-icon="ChevronLeft"></i>Simulator</a>
+          <a id="cameraLink" href="tracking.html"><i data-icon="Scan"></i>CCTV</a>
+          <a id="compare" href="#analytics"><i data-icon="ChartNoAxesCombined"></i>Results</a>
+          <button id="demo" class="primary"><i data-icon="CirclePlay"></i>Run demo</button>
+          <details id="more">
+            <summary aria-label="More options" title="More options"><i data-icon="Ellipsis"></i></summary>
+            <div class="dropdown">
+              <label>Scenario<select id="scenario"></select></label>
+              <a id="trafficDemoLink" href="camera.html"><i data-icon="Activity"></i>Analyse custom clips</a>
+              <button id="inflow"><i data-icon="SlidersHorizontal"></i>Traffic by lane</button>
+              <button id="settings"><i data-icon="Settings"></i>Signal settings</button>
+              <a href="#log"><i data-icon="History"></i>Event log &amp; replay</a>
+            </div>
+          </details>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="simulator" class="page">
+        <div class="dashboard">
+          <article class="card mapcard">
+            <div class="card-title">
+              <div class="seg" id="view" aria-label="Signal timing">
+                <button data-view="ai"><i data-icon="Sparkles"></i>AI timing</button>
+                <button data-view="fixed">Fixed timing</button>
+              </div>
+              <div class="tools">
+                <time id="elapsed" title="Elapsed simulation time"></time>
+                <label class="picker"
+                  ><select id="speed" aria-label="Simulation speed">
+                    <option value="1" selected>1×</option>
+                    <option value="2">2×</option>
+                    <option value="5">5×</option>
+                    <option value="10">10×</option>
+                    <option value="30">30×</option></select
+                  ><i data-icon="ChevronDown"></i
+                ></label>
+                <button class="icon" id="reset" aria-label="Reset simulation" title="Reset simulation">
+                  <i data-icon="RotateCcw"></i>
+                </button>
+                <button class="icon" id="step" aria-label="Step one second" title="Step one second">
+                  <i data-icon="StepForward"></i>
+                </button>
+                <button id="play" class="play"></button>
+              </div>
+            </div>
+
+            <div id="map" role="group" aria-label="Four-way intersection">
+              <canvas id="flat" aria-label="Overhead view"></canvas>
+              <div id="street" hidden>
+                <canvas
+                  id="world"
+                  tabindex="0"
+                  aria-label="3D Indian junction. Drag or use arrow keys to rotate the camera. Press Home to reset."
+                ></canvas>
+              </div>
+              <div id="mapControls" hidden>
+                <button id="viewMode">2D</button>
+                <button class="icon" id="zoomIn" aria-label="Zoom in" title="Zoom in">
+                  <i data-icon="Plus"></i>
+                </button>
+                <button class="icon" id="zoomOut" aria-label="Zoom out" title="Zoom out">
+                  <i data-icon="Minus"></i>
+                </button>
+                <button class="icon" id="homeView" aria-label="Reset 3D camera" title="Reset 3D camera">
+                  <i data-icon="Scan"></i>
+                </button>
+              </div>
+            </div>
+            <div id="stats" role="group" aria-label="Waiting vehicles by lane and average wait"></div>
+          </article>
+          <aside class="card controls">
+            <div class="signal">
+              <div class="housing" id="lights" aria-hidden="true"><b></b><b></b><b></b></div>
+              <div id="liveSignal"></div>
+            </div>
+            <section id="officerPanel" aria-label="Officer control" hidden>
+              <div class="row">
+                <h2>Officer control</h2>
+                <button id="resumeAI">Return to AI</button>
+              </div>
+              <p>One green at a time. Emergencies go first.</p>
+              <div id="laneControls"></div>
+              <div class="groupActions">
+                <button id="stopAll">Stop all</button>
+                <button id="allowAll">Allow all</button>
+              </div>
+            </section>
+            <div class="traffic">
+              <div class="row">
+                <label for="volume">Traffic volume</label><output id="percent" for="volume"></output>
+              </div>
+              <input id="volume" type="range" min="0" max="200" step="5" />
+              <div class="row scale"><span>Low</span><span>Normal</span><span>Heavy</span></div>
+            </div>
+            <div class="events">
+              <h2>Test a situation</h2>
+              <div class="actions">
+                <button data-event="ems"><i data-icon="Ambulance"></i>Emergency vehicle</button>
+                <button data-event="lane"><i data-icon="TrafficCone"></i>Lane closure</button>
+                <button data-event="walk"><i data-icon="PersonStanding"></i>Pedestrian crossing</button>
+                <button id="takeControl" data-event="manual"><i data-icon="Hand"></i>Officer control</button>
+              </div>
+              <div id="active"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section id="analytics" class="page" hidden>
+        <div class="card">
+          <div class="card-title">
+            <h2>AI vs. fixed timing</h2>
+            <button id="download" class="small"><i data-icon="Download"></i>Export CSV</button>
+          </div>
+          <div id="comparison"></div>
+        </div>
+        <details class="extra">
+          <summary>More statistics and forecasts</summary>
+          <div class="card" id="extraTable"></div>
+          <div class="card chartcard">
+            <div class="card-title">
+              <h2>Queue history</h2>
+              <div class="key">
+                <span><b class="dot violet"></b>AI adaptive</span><span><b class="dot slate"></b>Fixed</span>
+              </div>
+            </div>
+            <div id="chart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              <h2>Arrival forecast</h2>
+              <span class="tag">Synthetic training data</span>
+            </div>
+            <div id="forecast"></div>
+          </div>
+        </details>
+      </section>
+      <section id="log" class="page" hidden>
+        <div class="card">
+          <div class="card-title"><h2>Scenario replay</h2></div>
+          <div class="body">
+            <p id="replayText"></p>
+            <div class="buttons">
+              <button id="replay" class="primary"><i data-icon="History"></i>Replay from start</button>
+              <button id="save"><i data-icon="Download"></i>Save scenario</button>
+              <button id="load"><i data-icon="Upload"></i>Load JSON</button>
+              <input id="file" type="file" accept=".json" hidden />
+              <button id="snapshot"><i data-icon="FileJson"></i>Export snapshot</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <h2>Signal &amp; event history</h2>
+            <div class="seg" id="logFilter">
+              <button data-log="ai">AI adaptive</button><button data-log="fixed">Fixed</button>
+            </div>
+          </div>
+          <div id="entries"></div>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <form id="form">
+        <div class="row">
+          <h2 id="modalTitle"></h2>
+          <button type="button" aria-label="Close dialog" class="icon" id="close">
+            <i data-icon="X"></i>
+          </button>
+        </div>
+        <div id="fields"></div>
+        <div id="error" role="alert"></div>
+        <div class="buttons">
+          <button type="button" id="cancel">Cancel</button><button class="primary" id="apply">Apply</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="assets/icons.js"></script>
+    <script src="engine.js"></script>
+    <script src="junction.js"></script>
+    <script src="map.js"></script>
+    <script src="assets/three.min.js"></script>
+    <script src="street.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

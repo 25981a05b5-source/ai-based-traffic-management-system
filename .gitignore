@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.sqlite*
+*.db
+*.mp4
+*.webm
+!assets/cctv/isc-*.webm
+*.avi
+*.mov
+*.zip
+*.log
+.env
+training-data/

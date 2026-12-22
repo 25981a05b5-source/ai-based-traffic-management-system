@@ -1,0 +1,15 @@
+{
+  "scenario": "morning",
+  "seed": 413,
+  "options": { "min": 8, "max": 45, "fixed": 30, "bus": true },
+  "events": [
+    { "t": 0, "type": "inflow", "values": [300, 0, 300, 0] },
+    { "t": 12, "type": "walk", "j": 0, "slow": true },
+    { "t": 26, "type": "lane", "j": 0, "d": 1, "closed": true },
+    { "t": 32, "type": "ems", "j": 0, "d": 3, "kind": 6 },
+    { "t": 60, "type": "inflow", "values": [100, 100, 100, 100] },
+    { "t": 76, "type": "lane", "j": 0, "d": 1, "closed": false },
+    { "t": 88, "type": "officer", "j": 0, "allowed": [true, false, true, false], "next": 0 },
+    { "t": 110, "type": "manual", "j": 0, "direction": null }
+  ]
+}

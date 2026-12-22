@@ -1,0 +1,13 @@
+{
+  "scenario": "morning",
+  "external": true,
+  "events": [
+    { "t": 0, "type": "arrival", "j": 0, "d": 0, "kind": 3, "turn": "left" },
+    { "t": 0, "type": "arrival", "j": 0, "d": 2, "kind": 0, "turn": "right" },
+    { "t": 1, "type": "arrival", "j": 0, "d": 3, "kind": 1, "turn": "straight" },
+    { "t": 1, "type": "arrival", "j": 0, "d": 3, "kind": 2 },
+    { "t": 3, "type": "arrival", "j": 0, "d": 1, "kind": 4 },
+    { "t": 5, "type": "walk", "j": 0, "slow": false },
+    { "t": 8, "type": "ems", "j": 0, "d": 3, "kind": 7 }
+  ]
+}
