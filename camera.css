@@ -381,3 +381,80 @@ canvas {
     display: block;
   }
 }
+
+.lab #summary {
+  padding: 16px 19px;
+  margin-bottom: 14px;
+}
+#summary h2 {
+  font-size: 18px;
+}
+#headline {
+  margin: 10px 0 14px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+#summary table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+#summary th,
+#summary td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+#summary th {
+  color: var(--muted);
+  font-size: 12px;
+}
+#summary th:first-child,
+#summary td:first-child {
+  text-align: left;
+}
+#messages {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+#messages li {
+  display: flex;
+  gap: 10px;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  border-left: 4px solid var(--red);
+  background: #f6f7fb;
+  border-radius: 6px;
+  font-size: 13px;
+}
+#messages li.green {
+  border-color: var(--green);
+}
+#messages li.amber {
+  border-color: #ffa52b;
+}
+#messages time,
+#messages span {
+  color: var(--muted);
+}
+#messages span {
+  display: block;
+  font-size: 12px;
+}
+#raw {
+  margin-top: 8px;
+  font-size: 12px;
+}
+#raw pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+}
+[hidden] {
+  display: none !important;
+}

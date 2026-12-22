@@ -121,8 +121,9 @@ Every line of the output is the signal state after one more second. This is the 
 2. Choose **Custom clips**.
 3. Add one video for each road you want to test. Use a fixed camera facing the queue.
 4. Drag a box around the queue in each video, then choose **Analyse**.
-5. Watch the signal panel. It shows the current light, the reason and any emergency vehicle.
-6. Choose **View in simulator** to replay the same traffic and compare AI timing with fixed timing.
+5. Watch **Sent to signal software**. It lists each command, such as "Turn East green", with the reason. **Latest message data** shows the exact message.
+6. When the clips end, the signal finishes serving the roads with waiting vehicles. A **Summary** then shows what was detected and when each road got green. **Copy summary** copies it as text.
+7. Choose **View in simulator** to replay the same traffic and compare AI timing with fixed timing.
 
 A recorded video cannot react to the light, so its vehicles do not move when the signal turns green. The simulator shows that part.
 
@@ -174,6 +175,7 @@ The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16
 | [vision/model.py](vision/model.py) | Finds vehicles and recognises emergency vehicles |
 | [vision/tracker.py](vision/tracker.py) | Follows vehicles and creates events |
 | [engine.js](engine.js) | Keeps the queues and decides the signal |
+| [report.js](report.js) | Writes the signal messages and the summary |
 | [app.js](app.js), [street.js](street.js), [map.js](map.js), [junction.js](junction.js) | Simulator screen, in 3D and 2D |
 | [tracking.js](tracking.js), [vision/road.py](vision/road.py) | Road camera page |
 
@@ -183,7 +185,7 @@ Run the checks after the launcher has installed the dependencies:
 
 ```powershell
 & "$env:LOCALAPPDATA\FlowPilotLab\runtime\Scripts\python.exe" -m unittest discover -s tests -p "test_*.py"
-node --test tests/engine.test.js tests/tracking.test.js
+node --test tests/engine.test.js tests/tracking.test.js tests/report.test.js
 node tests/benchmark.cjs 900 20
 ```
 

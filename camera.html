@@ -38,6 +38,24 @@
           <div><b id="queuedNow">0</b> waiting</div>
           <div><b id="matchesNow">0</b> emergency matches</div>
         </section>
+        <section id="summary" class="card" aria-label="Summary" hidden>
+          <div class="row">
+            <h2>Summary</h2>
+            <button id="copy">Copy summary</button>
+          </div>
+          <p id="headline"></p>
+          <table>
+            <thead>
+              <tr>
+                <th>Road</th>
+                <th>Most in view</th>
+                <th>Most waiting</th>
+                <th>Green given at</th>
+              </tr>
+            </thead>
+            <tbody id="roads"></tbody>
+          </table>
+        </section>
         <div id="cameras"></div>
         <div id="notice" role="status"></div>
         <p id="instructions">
@@ -61,6 +79,15 @@
           <p id="reason">Load a clip to simulate how the signal responds to traffic.</p>
           <div class="row metric"><span>Simulated avg. wait</span><strong id="wait">—</strong></div>
           <p id="target">Target under 1 min 30 s</p>
+        </div>
+        <div class="box">
+          <h3>Sent to signal software</h3>
+          <ol id="messages"></ol>
+          <p id="nomessages">Each signal command appears here with its reason.</p>
+          <details id="raw" hidden>
+            <summary>Latest message data</summary>
+            <pre id="data"></pre>
+          </details>
         </div>
         <div class="box">
           <h3>Emergency priority</h3>
@@ -101,6 +128,7 @@
     </template>
     <script src="assets/icons.js"></script>
     <script src="engine.js"></script>
+    <script src="report.js"></script>
     <script src="camera.js"></script>
   </body>
 </html>

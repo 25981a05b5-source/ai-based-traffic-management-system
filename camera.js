@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const { Simulation, directions, kindNames, lightFor } = Traffic;
+const { Report } = window.Report;
 const icon = (name) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
   icons[name] +
@@ -37,6 +38,7 @@ let ready = false,
   busy = false,
   done = false,
   sim,
+  report,
   runId;
 const lanes = directions.map((name, d) => {
   const el = $("tile").content.firstElementChild.cloneNode(true);
@@ -220,7 +222,7 @@ function stats() {
     m = sim.ai.metrics(),
     ems = sim.ai.emergencyState();
   const active = lanes.flatMap((l) => l.objects);
-  $("overview").hidden = !sim.t;
+  $("overview").hidden = !sim.t || done;
   $("seenNow").textContent = active.length;
   $("queuedNow").textContent = active.filter((o) => o.waiting).length;
   $("matchesNow").textContent = active.filter((o) => o.emergency).length;
@@ -253,10 +255,52 @@ function stats() {
       : "Two matching samples trigger priority. Appearance cannot confirm an active emergency.";
 }
 
+function showMessage(message) {
+  const row = document.createElement("li"),
+    time = document.createElement("time"),
+    text = document.createElement("div"),
+    command = document.createElement("strong"),
+    reason = document.createElement("span");
+  row.className = /green$/.test(message.command)
+    ? "green"
+    : /amber$/.test(message.command)
+      ? "amber"
+      : "red";
+  time.textContent = clock(message.time);
+  command.textContent = message.command;
+  reason.textContent = message.reason;
+  text.append(command, reason);
+  row.append(time, text);
+  $("messages").prepend(row);
+  $("messages").scrollTop = 0;
+  $("nomessages").hidden = true;
+  $("raw").hidden = false;
+  $("data").textContent = JSON.stringify(message, null, 2);
+}
+function showSummary() {
+  $("headline").textContent = report.headline();
+  $("roads").replaceChildren(
+    ...report.roads
+      .filter((r) => r.used)
+      .map((r) => {
+        const row = document.createElement("tr");
+        const green = r.green === null ? "Not needed" : clock(r.green);
+        for (const value of [r.name, r.view, r.waiting, green]) row.insertCell().textContent = value;
+        return row;
+      }),
+  );
+  $("summary").hidden = false;
+  $("overview").hidden = true;
+}
+
 async function reset() {
   busy = true;
   running = done = false;
   sim = new Simulation({ external: true });
+  report = new Report();
+  $("messages").textContent = "";
+  $("nomessages").hidden = false;
+  $("raw").hidden = $("summary").hidden = true;
   runId = crypto.randomUUID().replaceAll("-", "");
   controls();
   tell("");
@@ -292,6 +336,7 @@ async function step() {
   input.forEach((lane, i) => {
     const { objects, events, waiting } = results[i];
     lane.objects = objects;
+    report.seen(lane.d, objects.length, waiting);
     lane.get(".count").textContent = waiting + " waiting";
     const alert = objects.find((o) => o.emergency || o.pending);
     lane.get(".source").textContent = alert
@@ -302,14 +347,22 @@ async function step() {
       const change = { type: e.type, kind: e.kind, j: 0, d: lane.d };
       if (e.upgrade) change.upgrade = lane.ids.get(e.track);
       sim.add(change);
+      if (e.type === "ems") report.alert(t + 1, lane.d, e.kind);
       lane.ids.set(e.track, sim.id);
     }
   });
+  const node = sim.ai.nodes[0],
+    queues = node.q.map((q) => q.length);
   sim.tick();
+  const message = report.decide(sim.t, node, queues);
+  if (message) showMessage(message);
   stats();
-  if (!lanes.some((l) => l.duration > sim.t) || sim.t >= 86400) {
+  // After the clips end, let the signal finish serving the roads that were detected.
+  const end = Math.max(...lanes.map((l) => l.duration || 0));
+  if ((sim.t >= end && (!report.pending(node) || sim.t >= end + 120)) || sim.t >= 86400) {
     done = true;
     running = false;
+    showSummary();
     tell(
       "Analysis" +
         " complete. " +
@@ -376,6 +429,15 @@ $("replay").onclick = () => {
   } catch {
     tell("Cannot save this run for replay. Try a shorter recording.", true);
   }
+};
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(report.text());
+    $("copy").textContent = "Copied";
+  } catch {
+    $("copy").textContent = "Copy failed";
+  }
+  setTimeout(() => ($("copy").textContent = "Copy summary"), 2000);
 };
 $("run").onclick = analyse;
 $("reset").onclick = () => reset().catch((err) => tell(err.message, true));
