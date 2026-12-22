@@ -2,6 +2,8 @@
 
 **FlowPilot** reads traffic video, works out which vehicles are waiting on each road, and decides which road gets the green light. If it recognises an ambulance, fire engine or police vehicle, that road goes first.
 
+**[Open the live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/)** in Chrome or Edge. Nothing to install. Videos you add are analysed in your own browser and never uploaded.
+
 > **Prototype status:** the video analysis and signal decisions run for real on your computer. The signal they change is a simulated one. No physical traffic light is connected yet. See [Connecting a real signal](#connecting-a-real-signal).
 
 ## How it works
@@ -20,7 +22,7 @@ flowchart TD
 
 ### Step 1: The camera data
 
-Each road (North, East, South, West) has its own video. Once per second, the page takes one picture from each video and sends it to a small server on the same computer. The pictures are not saved.
+Each road (North, East, South, West) has its own video. Once per second, the page takes one picture from each video and sends it to the vision models. In the live demo they run inside the browser. With the Windows launcher they run on a small server on the same computer. The pictures are not saved.
 
 ### Step 2: From picture to vehicles
 
@@ -29,7 +31,7 @@ Each road (North, East, South, West) has its own video. Once per second, the pag
 | What the camera sees | Event sent |
 | --- | --- |
 | A vehicle stays in nearly the same place for 2 seconds | `arrival`: one more vehicle is waiting on this road |
-| The same vehicle looks like an ambulance, fire engine or police vehicle in 2 pictures in a row | `ems`: emergency vehicle on this road |
+| The same vehicle looks like an ambulance, fire engine or police vehicle in 2 pictures in a row, or 3 if the match is weak | `ems`: emergency vehicle on this road |
 
 Each vehicle is reported as waiting only once, so it is not counted again every second. If a waiting vehicle is later recognised as an emergency vehicle, its entry is upgraded.
 
@@ -117,8 +119,8 @@ Every line of the output is the signal state after one more second. This is the 
 
 ## Try it with video
 
-1. On Windows, double-click **Start Camera Lab.cmd**. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time.
-2. Choose **Custom clips**.
+1. Open the [live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/). The first visit downloads about 42 MB.
+2. Or run it faster on Windows: double-click **Start Camera Lab.cmd**, then choose **Custom clips**. It needs Python 3.10 and downloads the [dependencies](requirements.txt) the first time.
 3. Add one video for each road you want to test. Use a fixed camera facing the queue.
 4. Drag a box around the queue in each video, then choose **Analyse**.
 5. Watch **Sent to signal software**. It lists each command, such as "Turn East green", with the reason. **Latest message data** shows the exact message.
@@ -174,6 +176,7 @@ The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16
 | [server.py](server.py) | Local server that runs the detection |
 | [vision/model.py](vision/model.py) | Finds vehicles and recognises emergency vehicles |
 | [vision/tracker.py](vision/tracker.py) | Follows vehicles and creates events |
+| [vision-core.js](vision-core.js), [vision-worker.js](vision-worker.js) | The same detection and tracking inside the browser |
 | [engine.js](engine.js) | Keeps the queues and decides the signal |
 | [report.js](report.js) | Writes the signal messages and the summary |
 | [app.js](app.js), [street.js](street.js), [map.js](map.js), [junction.js](junction.js) | Simulator screen, in 3D and 2D |
@@ -185,7 +188,7 @@ Run the checks after the launcher has installed the dependencies:
 
 ```powershell
 & "$env:LOCALAPPDATA\FlowPilotLab\runtime\Scripts\python.exe" -m unittest discover -s tests -p "test_*.py"
-node --test tests/engine.test.js tests/tracking.test.js tests/report.test.js
+node --test tests/engine.test.js tests/tracking.test.js tests/report.test.js tests/vision.test.js
 node tests/benchmark.cjs 900 20
 ```
 
@@ -193,4 +196,4 @@ node tests/benchmark.cjs 900 20
 
 This is a simulation and offline analysis tool. It sends no commands to traffic lights. All timings are model assumptions. Deployment would require measured local data, calibrated geometry, independent safety validation, authenticated operator controls, tested fallback and integration with the relevant authority. Live CCTV integration, automatic crash detection, live GPS, weather feeds, measured emissions and citywide control remain outside this prototype.
 
-The included [Three.js library](assets/Three-LICENSE.txt), [Manrope font](assets/Manrope-LICENSE.txt) and [Lucide icons](assets/Lucide-LICENSE.txt) retain their respective licenses.
+The included [Three.js library](assets/Three-LICENSE.txt), [ONNX Runtime Web](assets/ort/LICENSE.txt), [Manrope font](assets/Manrope-LICENSE.txt) and [Lucide icons](assets/Lucide-LICENSE.txt) retain their respective licenses.

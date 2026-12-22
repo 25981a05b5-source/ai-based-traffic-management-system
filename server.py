@@ -21,7 +21,7 @@ from vision.tracker import Tracker
 from vision.road import Road
 
 HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "FlowPilotLab"
-STATIC = {"index.html", "camera.html", "camera.js", "camera.css", "report.js",
+STATIC = {"index.html", "camera.html", "camera.js", "camera.css", "report.js", "start.js",
           "tracking.html", "tracking.js", "tracking.css", "app.js", "engine.js",
           "junction.js", "street.js", "map.js", "styles.css"}
 ASSETS = { "logo.svg", "three.min.js", "icons.js", "manrope-latin-wght-normal.woff2"}

@@ -185,6 +185,51 @@ function draw(lane) {
     ctx.fillText(text, left + size * 0.35, top + size);
   }
 }
+// Without the local server, a worker runs the same models in this browser.
+let worker;
+const jobs = new Map();
+function ask(message, transfer = []) {
+  return new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    jobs.set(id, { resolve, reject });
+    worker.postMessage({ ...message, id }, transfer);
+  });
+}
+async function startBrowserAI() {
+  document.querySelector(".trafficDemo").hidden = document.querySelector(".history").hidden = true;
+  $("status").textContent = "Loading AI…";
+  if (!crossOriginIsolated && isSecureContext && navigator.serviceWorker && !sessionStorage.getItem("isolated")) {
+    // Reload once so the page can use several CPU cores.
+    sessionStorage.setItem("isolated", "1");
+    try {
+      await navigator.serviceWorker.register("sw.js");
+      await navigator.serviceWorker.ready;
+      location.reload();
+      return new Promise(() => {});
+    } catch {
+      // One core still works.
+    }
+  }
+  tell("Loading the AI models. The first visit downloads about 42 MB.");
+  worker = new Worker("vision-worker.js");
+  worker.onmessage = ({ data }) => {
+    if (data.progress !== undefined) {
+      $("status").textContent = "Loading AI " + data.progress + "%";
+      tell("Loading the AI models: " + data.progress + "%. The first visit downloads about 42 MB.");
+      return;
+    }
+    const job = jobs.get(data.id);
+    jobs.delete(data.id);
+    if (data.error) job.reject(Error(data.error));
+    else job.resolve(data.result);
+  };
+  worker.onerror = () => {
+    for (const job of jobs.values()) job.reject(Error("The browser could not run the AI models."));
+    jobs.clear();
+  };
+  await ask({ type: "load" });
+  tell("");
+}
 async function detect(lane, t) {
   await capture(lane, t);
   const [x, y, w, h] = lane.roi || [0, 0, lane.frame.width, lane.frame.height];
@@ -193,6 +238,14 @@ async function detect(lane, t) {
   area.height = h;
   area.getContext("2d").drawImage(lane.frame, x, y, w, h, 0, 0, w, h);
   const jpeg = await new Promise((resolve) => area.toBlob(resolve, "image/jpeg", 0.92));
+  if (worker) {
+    // The models learned from JPEG images, so analyse the same encoding as the local server.
+    const pen = area.getContext("2d");
+    pen.drawImage(await createImageBitmap(jpeg), 0, 0);
+    const { data, width, height } = pen.getImageData(0, 0, w, h);
+    const image = { data, width, height };
+    return place(await ask({ type: "frame", run: runId, lane: lane.d, t, image }, [data.buffer]), x, y);
+  }
   const params = new URLSearchParams({ run: runId, t, lane: lane.d, sample: lane.url ? 0 : 1 });
   const response = await fetch("/api/frame?" + params, {
     method: "POST",
@@ -201,7 +254,9 @@ async function detect(lane, t) {
     signal: AbortSignal.timeout(30000),
   });
   if (!response.ok) throw Error("Analysis interrupted. Reset the run or open the offline simulator.");
-  const data = await response.json();
+  return place(await response.json(), x, y);
+}
+function place(data, x, y) {
   for (const obj of data.objects) {
     obj.box[0] += x;
     obj.box[1] += y;
@@ -252,7 +307,7 @@ function stats() {
       (ems.state === "requested" ? " has first priority." : " is crossing.")
     : n.recover > sim.t
       ? "Recovery gives extra weight to lanes that waited longest."
-      : "Two matching samples trigger priority. Appearance cannot confirm an active emergency.";
+      : "Two or three matching samples trigger priority. Appearance cannot confirm an active emergency.";
 }
 
 function showMessage(message) {
@@ -397,6 +452,7 @@ async function analyse() {
   }
 }
 async function refreshHistory() {
+  if (worker) return;
   try {
     const res = await fetch("/api/history");
     if (!res.ok) return;
@@ -446,14 +502,20 @@ async function connect() {
   try {
     if (location.protocol === "file:") throw Error();
     const response = await fetch("/api/status", { signal: AbortSignal.timeout(15000) });
-    const state = await response.json();
-    if (!response.ok || !state.ready) throw Error();
+    if (response.status === 404) await startBrowserAI();
+    else if (!response.ok || !(await response.json()).ready) throw Error();
     ready = true;
 
     $("status").className = "online";
-    $("status").textContent = "Local AI ready";
+    $("status").textContent = worker ? "AI ready in this browser" : "Local AI ready";
     refreshHistory();
-  } catch {
+  } catch (error) {
+    if (worker) {
+      $("status").className = "offline";
+      $("status").textContent = "AI unavailable";
+      tell("Cannot load the AI models. " + error.message + " Reload the page in Chrome or Edge.", true);
+      return;
+    }
     $("status").className = "offline";
     $("status").textContent = "Offline";
     tell(

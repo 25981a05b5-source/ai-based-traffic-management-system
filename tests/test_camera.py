@@ -1,3 +1,5 @@
+import base64
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -6,7 +8,7 @@ import cv2
 import numpy as np
 
 from server import create_app
-from vision.model import Detector, combine, roof
+from vision.model import MODELS, Detector, combine, roof
 from vision.tracker import Tracker
 from vision.tiles import assemble
 
@@ -132,6 +134,15 @@ class CameraTests(unittest.TestCase):
         later = tracker.process(FRAME, detector, .5)
         self.assertTrue(later["objects"][0]["emergency"])
         self.assertEqual(later["objects"][0]["seconds"], .5)
+
+    def test_browser_weights_match_the_trained_model(self):
+        browser = json.loads((MODELS/"responders.json").read_text())
+        with np.load(MODELS/"responders.npz", allow_pickle=False) as head:
+            for name in head.files:
+                value = browser[name]
+                if isinstance(value, str):
+                    value = np.frombuffer(base64.b64decode(value), "<f4").reshape(head[name].shape)
+                np.testing.assert_array_equal(np.asarray(value), head[name])
 
     def test_api_isolation_retry_and_privacy(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -37,9 +37,15 @@ Choose **Custom clips** to open the separate [Camera lab](http://127.0.0.1:5077/
 
 1. [OpenCV and YOLOv8n](../vision/model.py) localize cars, motorcycles, bicycles, buses and trucks. The pretrained detector has no separate auto-rickshaw class. An auto may be grouped with a car or missed.
 2. A [two-pass tracker](../vision/tracker.py) matches boxes using predicted motion and overlap. It associates high-confidence detections first and then tries weaker detections for established tracks. This is a small custom implementation inspired by ByteTrack. It has no re-identification network.
-3. The trained model evaluates eligible vehicle crops of at least 36 pixels in both dimensions. It scores the whole vehicle together with its roof strip. A second roof-only check cancels the alert if the roof does not look like a responder's, which helps reject vehicles that only share the paint colours. It does not detect flashing or sound. Two consecutive one-second samples of the same track must agree on the service above its threshold. The simulator gives that track priority even if moving. Markings alone do not establish an active emergency. Small, unmarked or fast vehicles may be missed.
+3. The trained model evaluates eligible vehicle crops of at least 36 pixels in both dimensions. It scores the whole vehicle together with its roof strip. A second roof-only check cancels the alert if the roof does not look like a responder's, which helps reject vehicles that only share the paint colours. It does not detect flashing or sound. Two consecutive one-second samples of the same track must agree on the service above its threshold. A match scoring below 0.88 needs a third. The simulator gives that track priority even if moving. Markings alone do not establish an active emergency. Small, unmarked or fast vehicles may be missed.
 4. A regular track generates one arrival after two seconds near its starting position. Movement beyond the larger of three pixels and 9% of the shorter side restarts the timer. A later emergency match upgrades a queued arrival in place. A departed simulated vehicle cannot be recalled. IDs can change after occlusion or when the camera moves.
 5. [The simulation](../engine.js) runs with synthetic arrivals disabled. Both controllers receive the same inputs. Ordinary turn choices use the simulator's seeded routing rules. Emergency vehicles default to straight. The adaptive controller uses its existing synthetic time profile and updates forecasts with the new arrival events. It gives more weight to long waits during the 35-second recovery period. A 90-second average is a target and can be exceeded.
+
+## Browser version
+
+The [live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/) has no server. A [worker](../vision-worker.js) runs the same two ONNX models with ONNX Runtime Web, and [vision-core.js](../vision-core.js) repeats the Python detection and tracking steps. Videos stay in the browser. Run history and the Road camera page need the local server, so they are hidden there.
+
+On 138 test photos it gave the same verdict as the Python version on 137. It wrongly reported police on one ordinary truck. Waiting counts and events matched on two test clips. It is slower than the local server. A [service worker](../sw.js) lets it use several CPU cores.
 
 ## Local storage and testing
 

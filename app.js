@@ -736,9 +736,12 @@ segments("logFilter", "log", "ai");
 start(sim, running);
 setView("ai");
 openPage();
+// The road camera page needs the local server.
+if (!["file:", "http://127.0.0.1", "http://localhost"].some((x) => location.href.startsWith(x)))
+  $("trafficDemoLink").hidden = true;
 if (location.protocol === "file:") {
   $("trafficDemoLink").onclick = $("cameraLink").onclick = (event) => {
-    const destination = event.currentTarget.id === "trafficDemoLink" ? "camera.html" : "tracking.html";
+    const destination = event.currentTarget.id === "trafficDemoLink" ? "tracking.html" : "camera.html";
     event.preventDefault();
     modal(
       "Open Camera lab",

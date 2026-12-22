@@ -5,6 +5,7 @@
     <title>FlowPilot · AI Traffic Management System</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="assets/logo.svg" />
+    <script src="start.js"></script>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -14,14 +15,14 @@
         <h1 id="title">Hanumanthawaka Junction</h1>
         <nav>
           <a class="back" href="#simulator" hidden><i data-icon="ChevronLeft"></i>Simulator</a>
-          <a id="cameraLink" href="tracking.html"><i data-icon="Scan"></i>Road camera</a>
+          <a id="cameraLink" href="camera.html"><i data-icon="Scan"></i>Video analysis</a>
           <a id="compare" href="#analytics"><i data-icon="ChartNoAxesCombined"></i>Results</a>
           <button id="demo" class="primary"><i data-icon="CirclePlay"></i>Run demo</button>
           <details id="more">
             <summary aria-label="More options" title="More options"><i data-icon="Ellipsis"></i></summary>
             <div class="dropdown">
               <label>Scenario<select id="scenario"></select></label>
-              <a id="trafficDemoLink" href="camera.html"><i data-icon="Activity"></i>Analyse custom clips</a>
+              <a id="trafficDemoLink" href="tracking.html"><i data-icon="Activity"></i>Road camera</a>
               <button id="inflow"><i data-icon="SlidersHorizontal"></i>Traffic by lane</button>
               <button id="settings"><i data-icon="Settings"></i>Signal settings</button>
               <a href="#log"><i data-icon="History"></i>Event log &amp; replay</a>
