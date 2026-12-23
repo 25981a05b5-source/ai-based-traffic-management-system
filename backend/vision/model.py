@@ -79,7 +79,12 @@ class Detector:
         self.threshold = self.head["threshold"]
 
     def classify(self, image, lit=False):
-        return combine(describe(self.encoder, image), self.head, lit)
+        """Same result as combine(describe(...)). The roof goes first, because an ordinary
+        roof already settles the answer and saves encoding the whole vehicle."""
+        head, top = self.head, self.encoder(roof(image))
+        if not lit and 1 - probabilities(top, head["roof_weights"], head["roof_bias"])[0] < head["roof_threshold"]:
+            return np.eye(4)[0]
+        return combine(np.concatenate((self.encoder(image), top)) / 2**.5, head, lit)
 
     def boxes(self, frame, *, people=False):
         h,w = frame.shape[:2]

@@ -150,10 +150,8 @@
       sum = e.reduce((a, b) => a + b);
     return e.map((v) => v / sum);
   }
-  // Service probabilities, cancelled when the roof does not look like a responder's.
-  // Glare can hide the shape of a roof, so lit warning lights skip that check.
-  function combine(whole, top, head, lit) {
-    if (!lit && 1 - probabilities(top, head.roof_weights, head.roof_bias)[0] < head.roof_threshold) return [1, 0, 0, 0];
+  const plain = (top, head) => 1 - probabilities(top, head.roof_weights, head.roof_bias)[0] < head.roof_threshold;
+  function combine(whole, top, head) {
     const both = new Float32Array(2560);
     both.set(whole);
     both.set(top, 1280);
@@ -189,9 +187,11 @@
       return boxes(await this.yolo(yoloInput(image)), image);
     }
     async classify(image, region, lit) {
-      const whole = unit(await this.encoder(encoderInput(image, region)));
+      // An ordinary roof cancels the match, which also saves encoding the whole vehicle.
+      // Glare can hide the shape of a roof, so lit warning lights skip that check.
       const top = unit(await this.encoder(encoderInput(image, roof(region))));
-      return combine(whole, top, this.head, lit);
+      if (!lit && plain(top, this.head)) return [1, 0, 0, 0];
+      return combine(unit(await this.encoder(encoderInput(image, region))), top, this.head);
     }
   }
 
