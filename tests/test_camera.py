@@ -65,14 +65,17 @@ class CameraTests(unittest.TestCase):
         self.assertEqual(plain.tolist(), [1, 0, 0, 0])
         self.assertEqual(roof(FRAME).shape[:2], (50, 200))
 
-    def test_all_services_need_two_matching_samples_and_emit_once(self):
+    def test_all_services_need_three_matching_samples_and_emit_once(self):
         for label in (1, 2, 3):
             detector = MockDetector()
             detector.label = label
             tracker = Tracker()
             self.assertFalse(tracker.process(FRAME, detector, 0)["events"])
-            self.assertEqual(tracker.process(FRAME, detector, 1)["events"][0]["kind"], label+5)
-            self.assertFalse(tracker.process(FRAME, detector, 2)["events"])
+            second = tracker.process(FRAME, detector, 1)
+            self.assertFalse(second["events"])
+            self.assertEqual(second["objects"][0]["label"], "Car")
+            self.assertEqual(tracker.process(FRAME, detector, 2)["events"][0]["kind"], label+5)
+            self.assertFalse(tracker.process(FRAME, detector, 3)["events"])
 
     def test_label_change_misses_and_weak_detection(self):
         detector = MockDetector()
@@ -95,7 +98,8 @@ class CameraTests(unittest.TestCase):
             self.assertEqual(len(result["events"]), int(t==2))
         detector.label = 2
         tracker.process(FRAME, detector, 4)
-        result = tracker.process(FRAME, detector, 5)
+        tracker.process(FRAME, detector, 5)
+        result = tracker.process(FRAME, detector, 6)
         self.assertTrue(result["events"][0]["upgrade"])
         self.assertEqual(result["events"][0]["track"], 1)
 
@@ -139,15 +143,16 @@ class CameraTests(unittest.TestCase):
             with client.get("/tracking.html") as res:
                 self.assertEqual(res.status_code, 200)
 
-    def test_live_confirmation_takes_two_samples(self):
+    def test_live_confirmation_takes_three_samples(self):
         detector = MockDetector()
         detector.label = 1
         tracker = Tracker()
         first = tracker.process(FRAME, detector, 0)
         self.assertTrue(first["objects"][0]["pending"])
-        later = tracker.process(FRAME, detector, .5)
+        self.assertFalse(tracker.process(FRAME, detector, .5)["objects"][0]["emergency"])
+        later = tracker.process(FRAME, detector, 1)
         self.assertTrue(later["objects"][0]["emergency"])
-        self.assertEqual(later["objects"][0]["seconds"], .5)
+        self.assertEqual(later["objects"][0]["seconds"], 1)
 
     def test_browser_weights_match_the_trained_model(self):
         browser = json.loads((MODELS/"responders.json").read_text())

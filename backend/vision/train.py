@@ -16,6 +16,7 @@ from .tiles import reconstruct
 from .model import Detector, MODELS, NAMES, combine, crop, describe, probabilities
 
 SPLITS = ("test", "valid", "train")
+FLOOR = (0, .9, .7, .7)  # least score for each service, so an unclear siren does not alert
 LIMIT = .003  # share of ordinary samples allowed to alert; low, to avoid wrong vehicles
 
 def decode(data):
@@ -142,6 +143,8 @@ def vehicle_view(image, split, detector):
 def traffic_split(name):
     """Keep camera positions apart, so a parked vehicle cannot be in two splits."""
     video, _, second = name.split("__")
+    if video == "delhi":
+        return "train"
     if video == "hyd":
         t = int(second)
         return "train" if t < 27 else "test" if t > 30 else None
@@ -211,7 +214,10 @@ def train(root, out):
         traffic.setdefault(split, []).append((path.stem, values[0]))
         track = path.stem.rsplit("__", 1)[0]
         used[track] = used.get(track, 0) + 1
-        if split in ("train", "valid") and used[track] <= 3:
+        if track.startswith("delhi"):
+            # Goods trucks with painted boards above the cab. Few examples, so count each twice.
+            add(split, 0, np.concatenate((values, values)))
+        elif split in ("train", "valid") and used[track] <= 3:
             add(split, 0, values)
 
     xt, yt = map(np.asarray, data["train"])
@@ -219,7 +225,7 @@ def train(root, out):
     weights, bias, epoch = fit(xt, yt, xv, yv)
     roof_weights, roof_bias, roof_epoch = fit(xt[:, 1280:]*2**.5, yt, xv[:, 1280:]*2**.5, yv)
     head = dict(weights=weights, bias=bias, roof_weights=roof_weights, roof_bias=roof_bias,
-                roof_threshold=np.array(.3))
+                roof_threshold=np.array(.5))
     valid_scores = combine(xv, head)
     # Lowest cutoff per service that alerts on at most LIMIT of single ordinary
     # validation samples, before the two-sample confirmation in the tracker.
@@ -231,6 +237,7 @@ def train(root, out):
             alerts = (valid_scores[:, c] >= cutoff) & (best_class == c)
             if alerts[yv == 0].mean() <= LIMIT:
                 break
+    threshold = np.maximum(threshold, FLOOR)
     head["threshold"] = threshold
     xe, ye = map(np.asarray, data["test"])
     scores = combine(xe, head)

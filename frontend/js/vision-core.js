@@ -7,7 +7,7 @@
   const NAMES = ["Ordinary", "Ambulance", "Fire engine", "Police"];
   const VEHICLES = { 1: "Bicycle", 2: "Car", 3: "Motorbike", 5: "Bus", 7: "Truck" };
   const KINDS = { 1: 5, 2: 0, 3: 1, 5: 3, 7: 4 };
-  const STRONG = 0.88;
+  const HITS = 3;
   const POOL = "mobilenetv20_features_pool0_fwd";
 
   // Python rounds halves to the nearest even number.
@@ -212,8 +212,8 @@
         }
         this.hits = label === this.candidate && gap > 0 && gap <= 1 ? this.hits + 1 : 1;
         this.candidate = label;
-        // A weak match needs a third sample. Clear ones confirm on the second.
-        if (label && this.hits >= (this.score >= STRONG ? 2 : 3)) this.responder = label;
+        // Goods trucks can look like an ambulance for two samples, so ask for three.
+        if (label && this.hits >= HITS) this.responder = label;
       }
       let event = null;
       if (this.responder && this.sent !== "ems") {
@@ -223,7 +223,7 @@
         event = { type: "arrival", kind: KINDS[vehicle], track: this.number };
         this.sent = "arrival";
       }
-      const label = this.responder || this.candidate;
+      const label = this.responder; // a match still being checked keeps its vehicle name
       const object = {
         id: this.number,
         box,
@@ -233,7 +233,7 @@
         label: label ? NAMES[label] : VEHICLES[vehicle],
         score: Math.round((label ? this.score : confidence) * 1000) / 1000,
         emergency: !!this.responder,
-        pending: !!(label && !this.responder),
+        pending: !!(this.candidate && !this.responder),
       };
       return [object, event];
     }

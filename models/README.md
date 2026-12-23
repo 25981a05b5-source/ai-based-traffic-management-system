@@ -3,7 +3,7 @@
 The trained component is a pair of linear softmax classifiers in [responders.npz](responders.npz). Both use 1,280-value features from a frozen MobileNetV2 encoder. A separate pretrained YOLOv8n detector proposes vehicle boxes. Neither pretrained backbone was fine-tuned. The classes are ordinary vehicles, ambulances, fire engines and police vehicles.
 
 - **Vehicle head:** scores the whole vehicle and its roof strip together (2,560 values). The roof strip is the top 42% of the crop, where a siren light bar and roof sign sit.
-- **Roof head:** scores the roof strip alone. If it gives the three services less than 30% in total, the vehicle is treated as ordinary.
+- **Roof head:** scores the roof strip alone. If it gives the three services less than 50% in total, the vehicle is treated as ordinary.
 
 The roof head learned from vehicle labels, not from marked light bars. It responds to the overall look of the roof. We also tried a direct rule for red or blue colour on the roof. It was not useful, because 66% of ordinary examples had such colours against 77% of ambulances. The model works on single images once per second, so it cannot detect flashing. It has no audio input.
 
@@ -23,6 +23,7 @@ The roof head learned from vehicle labels, not from marked light bars. It respon
 Two sources were added to reduce wrong alerts and missed ambulances:
 
 - **Ordinary moving traffic:** vehicle crops from local recordings of a Hyderabad street and the Norman Niles Roundabout in Barbados. White vans, pickups, a red trailer and autos with posters had scored highly as emergency vehicles. We keep up to three crops per tracked vehicle. Training uses two camera positions and the first half of the Hyderabad clip. Other camera positions are held out.
+- **Delhi goods trucks:** 132 crops from one Delhi road clip. Trucks with painted boards above the cab had been mistaken for ambulances. All crops are used for training and counted twice.
 - **Ambulance photos:** 11 ambulances from eight photos supplied for this project. Before they were added to training, a trial model without them recognised all 11. The previous model recognised 9.
 
 None of these images are included in the repository.
@@ -33,24 +34,26 @@ Indian examples are cut to the main detected vehicle, matching what the live tra
 
 [Training](../backend/vision/train.py) prioritizes the test split, followed by validation and then training. It excludes later copies of the same named family and service and filters near-duplicates with a 64-bit difference hash covering four reflections. This reduces leakage but cannot prove that every vehicle or scene is distinct. The counts are processed examples before added flips. We reviewed examples and earlier results while developing the pipeline, so the test set should be treated as a development benchmark. Independent local video validation is still needed.
 
-The head uses class-weighted cross entropy, Adam and validation loss for checkpoint selection. Cutoffs are chosen on validation data to limit ordinary false alerts for each service. At most 0.3% of single ordinary validation samples may alert for each service. The selected cutoffs were 0.80 for ambulances, 0.58 for fire engines and 0.50 for police. Only five validation images contain police vehicles. Thresholds and results are sensitive to this small sample.
+The head uses class-weighted cross entropy, Adam and validation loss for checkpoint selection. Cutoffs are chosen on validation data to limit ordinary false alerts for each service. At most 0.3% of single ordinary validation samples may alert for each service. Each service also has a fixed minimum score, which set the final cutoffs: 0.90 for ambulances, 0.70 for fire engines and 0.70 for police. Only five validation images contain police vehicles. Thresholds and results are sensitive to this small sample.
 
 ## Results
 
-The [classifier metrics](metrics.json) cover 138 test inputs. Taking the highest score alone gave 122 correct classifications (88.4%). Applying the alert cutoffs gave 123 correct classifications (89.1%), up from 112 (81.2%) with the previous model. Neither score measures full camera performance.
+The [classifier metrics](metrics.json) cover 138 test inputs. Taking the highest score alone gave 121 correct classifications (87.7%). Applying the alert cutoffs gave 119 (86.2%), down from 123 (89.1%) with the previous model. The stricter cutoffs trade some missed emergency vehicles for fewer wrong alerts. Neither score measures full camera performance.
 
-[The complete pipeline check](pipeline.json) uses YOLO, classification and repeated-frame confirmation. Each test image is repeated three times, because a match below 0.88 needs a third sample. An emergency example counts as correct only when the expected service alerts without another service alert. A negative is correct when no emergency alert fires, even if no vehicle is found.
+[The complete pipeline check](pipeline.json) uses YOLO, classification and repeated-frame confirmation. Each test image is repeated three times, because an alert needs three matching samples. An emergency example counts as correct only when the expected service alerts without another service alert. A negative is correct when no emergency alert fires, even if no vehicle is found.
 
 | Indian dataset test inputs | Previous model | Current model |
 | --- | ---: | ---: |
 | Ordinary traffic, no alert | 11 of 12 | 11 of 12 |
-| Ambulances | 21 of 31 | 25 of 31 |
-| Fire engines | 10 of 16 | 11 of 16 |
-| Police vehicles | 5 of 17 | 10 of 17 |
+| Ambulances | 25 of 31 | 24 of 31 |
+| Fire engines | 11 of 16 | 11 of 16 |
+| Police vehicles | 10 of 17 | 9 of 17 |
 
-On the additional Cars Detection test set, 50 of 53 ordinary examples had no alert, and all 9 ambulance examples triggered the correct alert. The previous model scored 51 and 8. Combining both datasets gives four false alerts among 65 ordinary inputs, one more than before.
+On the additional Cars Detection test set, 51 of 53 ordinary examples had no alert, and 7 of 9 ambulance examples triggered the correct alert. The previous model scored 50 and 9. Combining both datasets gives three false alerts among 65 ordinary inputs, one fewer than before.
 
-We also ran the live tracker on seven clips of ordinary moving traffic. Two of the clips and half of a third supplied training crops. False alerts fell from three to one. The remaining one is a parked red trailer seen as a fire engine in a held-out clip. No recording of a moving ambulance in real traffic was available, so detection on the road is still unmeasured.
+A second Delhi clip of 26 seconds was not used for training. The previous model raised four false ambulance alerts on it, and this one raises none at five different sampling offsets. We compared settings on that clip, so it is not an independent test. In a US video of a paramedic truck, this model alerts at 61 seconds and the previous one at 48.
+
+The previous model was also run on seven clips of ordinary moving traffic. Two of the clips and half of a third supplied training crops. False alerts fell from three to one. The remaining one is a parked red trailer seen as a fire engine in a held-out clip. No recording of a moving ambulance in real traffic was available, so detection on the road is still unmeasured.
 
  Repeated stills cannot establish reliability under motion, occlusion, rain, darkness, crowding or camera shake. The selected local photo demo uses successful examples. Vehicle appearance alone cannot verify an active emergency. Use this system only in simulation.
 

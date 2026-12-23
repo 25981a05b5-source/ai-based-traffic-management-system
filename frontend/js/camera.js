@@ -167,15 +167,13 @@ function draw(lane) {
   }
   for (const obj of objects) {
     const [x, y, w, h] = obj.box,
-      color = obj.emergency ? "#ff485f" : obj.pending ? "#ffbf36" : obj.waiting ? "#17daac" : "#76bcff";
+      color = obj.emergency ? "#ff485f" : obj.waiting ? "#17daac" : "#76bcff";
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.strokeRect(x, y, w, h);
-    if (!obj.emergency && !obj.pending && objects.length > 5) continue;
+    if (!obj.emergency && objects.length > 5) continue;
     const text =
       obj.label +
-      (obj.pending
-        ? " ?"
-        : obj.emergency
+      (obj.emergency
           ? " " + Math.round(obj.score * 100) + "%"
           : obj.waiting
             ? " " + obj.seconds + "s"
@@ -327,7 +325,7 @@ function stats() {
       (ems.state === "requested" ? " has first priority." : " is crossing.")
     : n.recover > sim.t
       ? "Recovery gives extra weight to lanes that waited longest."
-      : "Two or three matching samples trigger priority. Appearance cannot confirm an active emergency.";
+      : "Three matching samples in a row trigger priority. Appearance cannot confirm an active emergency.";
 }
 
 function showMessage(message) {
@@ -413,9 +411,9 @@ async function step() {
     lane.objects = objects;
     report.seen(lane.d, objects.length, waiting);
     lane.get(".count").textContent = waiting + " waiting";
-    const alert = objects.find((o) => o.emergency || o.pending);
+    const alert = objects.find((o) => o.emergency);
     lane.get(".source").textContent = alert
-      ? alert.label + (alert.pending ? " · checking" : " · detected")
+      ? alert.label + " · detected"
       : lane.name;
     draw(lane);
     for (const e of events) {

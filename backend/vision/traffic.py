@@ -21,6 +21,9 @@ def extract(video, out, detector):
             ok, frame = cap.retrieve()
             if not ok:
                 break
+            size = min(1, 960 / max(frame.shape[:2]))  # the size the live page sends
+            if size < 1:
+                frame = cv2.resize(frame, None, fx=size, fy=size)
             t = index // step
             for item in tracker.process(frame, detector, t)["objects"]:
                 if min(item["box"][2:]) >= 36:

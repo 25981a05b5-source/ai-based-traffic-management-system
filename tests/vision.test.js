@@ -17,12 +17,11 @@ async function play(detector, times) {
   return out;
 }
 
-test("Clear emergency matches confirm on two samples and weak ones on three", async () => {
+test("Emergency matches confirm on the third sample and keep the vehicle name until then", async () => {
   const strong = await play(mock([0.05, 0.95, 0, 0]), [0, 1, 2]);
-  assert.deepEqual(strong.map((r) => r.events), [[], [{ type: "ems", kind: 6, track: 1, upgrade: false }], []]);
+  assert.deepEqual(strong.map((r) => r.events), [[], [], [{ type: "ems", kind: 6, track: 1, upgrade: false }]]);
   assert.ok(strong[0].objects[0].pending);
-  const weak = await play(mock([0.18, 0.82, 0, 0]), [0, 1, 2]);
-  assert.deepEqual(weak.map((r) => r.events.length), [0, 0, 1]);
+  assert.deepEqual(strong.map((r) => r.objects[0].label), ["Car", "Car", "Ambulance"]);
 });
 
 test("A still vehicle is reported once after two seconds", async () => {

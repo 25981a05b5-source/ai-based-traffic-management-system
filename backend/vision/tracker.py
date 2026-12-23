@@ -3,7 +3,7 @@ from math import hypot
 
 from .model import KINDS, NAMES, VEHICLES, crop
 
-STRONG = .88
+HITS = 3
 
 
 def iou(a, b):
@@ -54,8 +54,8 @@ class Track:
                     self.score = float(scores[best])
             self.hits = self.hits + 1 if label == self.candidate and 0 < gap <= 1 else 1
             self.candidate = label
-            # A weak match needs a third sample. Clear ones confirm on the second.
-            if label and self.hits >= (2 if self.score >= STRONG else 3):
+            # Goods trucks can look like an ambulance for two samples, so ask for three.
+            if label and self.hits >= HITS:
                 self.responder = label
 
         event = None
@@ -66,12 +66,12 @@ class Track:
             event = dict(type="arrival", kind=KINDS[vehicle], track=self.number)
             self.sent = "arrival"
 
-        label = self.responder or self.candidate
+        label = self.responder  # a match still being checked keeps its vehicle name
         return dict(id=self.number, box=box, waiting=waiting, seconds=t-self.since,
                     vehicle=VEHICLES[vehicle],
                     label=NAMES[label] if label else VEHICLES[vehicle],
                     score=round(self.score if label else confidence, 3),
-                    emergency=bool(self.responder), pending=bool(label and not self.responder)), event
+                    emergency=bool(self.responder), pending=bool(self.candidate and not self.responder)), event
 
 
 class Tracker:

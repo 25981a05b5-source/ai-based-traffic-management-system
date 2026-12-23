@@ -199,7 +199,7 @@ The averages below use the same method as above (`node tests/benchmark-connected
 
 ### Recognising emergency vehicles
 
-The complete pipeline correctly identified 25 of 31 ambulance examples, 11 of 16 fire engine examples and 10 of 17 police examples in the Indian dataset test split using repeated stills. There was one false alert among 12 ordinary examples in that split. In seven clips of ordinary moving traffic it raised one false alert, on a parked red trailer. It judges appearance only. It cannot hear a siren or tell whether the lights are flashing. See the [training and evaluation notes](models/README.md).
+The complete pipeline correctly identified 24 of 31 ambulance examples, 11 of 16 fire engine examples and 9 of 17 police examples in the Indian dataset test split using repeated stills. There was one false alert among 12 ordinary examples in that split. In a 26-second Delhi traffic clip kept out of training, false alerts fell from four to none after goods trucks were added to training and the checks were made stricter. That clip was also used to choose the settings, so new footage may still show mistakes. It judges appearance only. It cannot hear a siren or tell whether the lights are flashing. See the [training and evaluation notes](models/README.md).
 
 ## Project files
 
