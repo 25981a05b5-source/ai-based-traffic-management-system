@@ -1,6 +1,6 @@
 # AI Based Traffic Management System
 
-**FlowPilot** reads traffic video, works out which vehicles are waiting on each road, and decides which road gets the green light. If it recognises an ambulance, fire engine or police vehicle, that road goes first.
+**AutoPilot** reads traffic video, works out which vehicles are waiting on each road, and decides which road gets the green light. If it recognises an ambulance, fire engine or police vehicle, that road goes first.
 
 **[Open the live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/)** in Chrome or Edge. Nothing to install. Videos you add are analysed in your own browser and never uploaded.
 

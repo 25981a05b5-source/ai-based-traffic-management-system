@@ -19,7 +19,7 @@ The road scene is an original illustration. It uses left-hand traffic, Telugu an
 
 The simulator opens with a four-road example: 1 car on North, 10 on East, 5 on South and 7 on West. South and West fill slowly after the start. Captions explain each signal change, and it pauses when all cars have passed. Press **Play** to continue until fixed timing finishes too. Choose **Normal traffic**, or another pattern under **⋯ → Scenario**, for random arrivals. **Normal traffic** starts 129 seconds into the morning rush. The green arrow traces the most recent departure, and the signal panel names its route. **Reset** clears inputs and returns to zero. **Step** pauses and advances by one second. The clock stops while a dialog is open, while reviewing results or the event log, and when the page is hidden. Each run is limited to 24 simulated hours. Save a scenario before replacing it or closing the page.
 
-![FlowPilot simulator preview](preview.png)
+![AutoPilot simulator preview](preview.png)
 
 ## What to try next
 

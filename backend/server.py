@@ -1,4 +1,4 @@
-"""Local-only Flask companion for the FlowPilot simulator."""
+"""Local-only Flask companion for the AutoPilot simulator."""
 import os
 os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", "2097152")
 os.environ["OPENBLAS_NUM_THREADS"] = "1"

@@ -664,7 +664,7 @@ $("settings").onclick = () => {
 function download(name, content, type = "application/json") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([content], { type }));
-  a.download = "FlowPilot-" + name;
+  a.download = "AutoPilot-" + name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
@@ -726,7 +726,7 @@ $("file").onchange = async () => {
     location.hash = "simulator";
     toast("Scenario loaded · Press Play to start");
   } catch {
-    toast("Invalid scenario. Load a FlowPilot scenario JSON up to 8 MB.");
+    toast("Invalid scenario. Load a AutoPilot scenario JSON up to 8 MB.");
   }
   $("file").value = "";
 };

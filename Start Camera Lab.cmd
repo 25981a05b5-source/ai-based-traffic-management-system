@@ -10,7 +10,7 @@ if "%~1"=="--clips" (
 set "RUNTIME=%LOCALAPPDATA%\FlowPilotLab\runtime"
 set "PYTHON=%RUNTIME%\Scripts\python.exe"
 if not exist "%PYTHON%" (
-  echo Setting up FlowPilot for Python 3.10 ...
+  echo Setting up AutoPilot for Python 3.10 ...
   py -3.10 -m venv "%RUNTIME%"
   if errorlevel 1 goto failed
 )

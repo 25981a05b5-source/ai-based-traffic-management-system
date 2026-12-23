@@ -1,4 +1,4 @@
-# FlowPilot emergency vehicle classifier
+# AutoPilot emergency vehicle classifier
 
 The trained component is a pair of linear softmax classifiers in [responders.npz](responders.npz). Both use 1,280-value features from a frozen MobileNetV2 encoder. A separate pretrained YOLOv8n detector proposes vehicle boxes. Neither pretrained backbone was fine-tuned. The classes are ordinary vehicles, ambulances, fire engines and police vehicles.
 
