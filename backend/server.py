@@ -5,6 +5,8 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
 from collections import OrderedDict
 from contextlib import closing
+import csv
+import io
 import re
 import sqlite3
 from pathlib import Path
@@ -13,24 +15,26 @@ import sys
 import webbrowser
 
 import cv2
-from flask import Flask, abort, jsonify, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_from_directory
 import numpy as np
 
 if __package__:
     from .vision.model import Detector, ROOT
     from .vision.tracker import Tracker
     from .vision.road import Road
+    from .live import COLUMNS, ROADS, Live, list_videos
 else:  # Allow Run Python File in VS Code as well as python -m backend.server.
     from vision.model import Detector, ROOT
     from vision.tracker import Tracker
     from vision.road import Road
+    from live import COLUMNS, ROADS, Live, list_videos
 
 HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "FlowPilotLab"
 FRONTEND = ROOT / "frontend"
 STATIC = {
-    "index.html", "camera.html", "tracking.html", "connected.html",
-    "css/styles.css", "css/camera.css", "css/tracking.css", "css/connected.css",
-    "js/camera.js", "js/report.js", "js/start.js", "js/tracking.js",
+    "index.html", "camera.html", "tracking.html", "connected.html", "live.html",
+    "css/styles.css", "css/camera.css", "css/tracking.css", "css/connected.css", "css/live.css",
+    "js/camera.js", "js/report.js", "js/start.js", "js/tracking.js", "js/live.js",
     "js/app.js", "js/engine.js", "js/story.js", "js/junction.js", "js/street.js", "js/map.js", "js/corridor.js", "js/connected.js",
     "assets/logo.svg", "assets/three.min.js", "assets/icons.js",
     "assets/manrope-latin-wght-normal.woff2",
@@ -53,6 +57,14 @@ def create_app(home=HOME, detector=None, road=None):
     streams = OrderedDict()
     road = road or Road()
 
+    def models():
+        """Load once. Call with the lock held."""
+        nonlocal detector
+        detector = detector or Detector()
+        return detector
+
+    live = app.extensions["live"] = Live(db, lock, models)
+
     @app.before_request
     def local():
         if request.method == "POST":
@@ -63,6 +75,7 @@ def create_app(home=HOME, detector=None, road=None):
     def secure(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; "
             "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
@@ -78,14 +91,12 @@ def create_app(home=HOME, detector=None, road=None):
 
     @app.get("/api/status")
     def status():
-        nonlocal detector
         with lock:
-            if detector is None:
-                try:
-                    detector = Detector()
-                except (cv2.error, OSError, ValueError, KeyError, StopIteration):
-                    app.logger.exception("Cannot load models")
-                    return jsonify(error="Local models unavailable. Open the simulator."), 503
+            try:
+                models()
+            except (cv2.error, OSError, ValueError, KeyError, StopIteration):
+                app.logger.exception("Cannot load models")
+                return jsonify(error="Local models unavailable. Open the simulator."), 503
         return jsonify(ready=True)
 
     @app.get("/assets/cctv/reference.mp4")
@@ -122,6 +133,66 @@ def create_app(home=HOME, detector=None, road=None):
                 SUM(alerts) AS alerts, MAX(sample) AS sample, MAX(recorded) AS recorded
                 FROM samples GROUP BY run ORDER BY MAX(rowid) DESC LIMIT 5""").fetchall()
             return jsonify([dict(r) for r in rows])
+
+    @app.get("/api/live")
+    def live_state():
+        return jsonify(live.snapshot())
+
+    @app.get("/api/live/videos")
+    def live_videos():
+        return jsonify(list_videos())
+
+    @app.post("/api/live/start")
+    def live_start():
+        sources = request.get_json()
+        if not isinstance(sources, dict):
+            abort(400)
+        try:
+            with lock:
+                models()
+            live.start(sources)
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
+        return jsonify(live.snapshot())
+
+    @app.post("/api/live/stop")
+    def live_stop():
+        live.stop()
+        return jsonify(live.snapshot())
+
+    @app.post("/api/live/reading")
+    def live_reading():
+        try:
+            live.receive(request.get_json())
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
+        except LookupError as error:
+            return jsonify(error=str(error)), 409
+        return jsonify(saved=True)
+
+    @app.get("/api/live/picture/<name>")
+    def live_picture(name):
+        data = live.picture(ROADS.index(name)) if name in ROADS else None
+        return Response(data, mimetype="image/jpeg") if data else abort(404)
+
+    @app.get("/api/live/<table>")
+    def live_records(table):
+        if table not in COLUMNS:
+            abort(404)
+        return jsonify(live.records(table, max(1, min(500, request.args.get("limit", 20, type=int)))))
+
+    @app.get("/api/live/<table>.csv")
+    def live_export(table):
+        if table not in COLUMNS:
+            abort(404)
+        out = io.StringIO()
+        write = csv.writer(out)
+        write.writerow(COLUMNS[table].split(", "))
+        # Oldest first. A leading quote stops a spreadsheet from running text as a formula.
+        for row in reversed(live.records(table, 1000000)):
+            write.writerow(["'" + v if isinstance(v, str) and v[:1] in "=+-@" else v for v in row.values()])
+        return Response(out.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": f"attachment; filename=autopilot-{table}.csv"})
 
     @app.post("/api/track", defaults={"monitor": True})
     @app.post("/api/frame", defaults={"monitor": False})
@@ -183,7 +254,7 @@ def create_app(home=HOME, detector=None, road=None):
 if __name__ == "__main__":
     app = create_app()
     if "--open" in sys.argv:
-        page = "camera.html" if "--clips" in sys.argv else "tracking.html"
+        page = "live.html" if "--live" in sys.argv else "camera.html" if "--clips" in sys.argv else "tracking.html"
         Timer(1.5, lambda: webbrowser.open("http://127.0.0.1:5077/" + page)).start()
     app.run(host="127.0.0.1", port=5077, debug=False, use_reloader=False)
 

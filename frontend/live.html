@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live cameras · AutoPilot</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/live.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" />AutoPilot</a>
+        <h1>Live cameras</h1>
+        <nav>
+          <a href="camera.html"><i data-icon="Upload"></i>Custom clips</a>
+          <a href="index.html"><i data-icon="ChevronLeft"></i>Simulator</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap live">
+      <div id="message" role="alert" hidden></div>
+      <form id="setup" class="card">
+        <div class="bar">
+          <div>
+            <h2>Where does the data come from?</h2>
+            <p>Choose a source for each incoming road. One road is enough.</p>
+          </div>
+          <button class="primary" id="start">Start live</button>
+        </div>
+        <div id="sources"></div>
+      </form>
+      <section id="running" hidden>
+        <div class="bar">
+          <div>
+            <h2><span class="dot"></span>Running live</h2>
+            <p id="session"></p>
+          </div>
+          <button id="stop">Stop</button>
+        </div>
+        <div class="layout">
+          <div id="roads"></div>
+          <aside class="card">
+            <h2>Signal now</h2>
+            <div id="states"></div>
+            <p id="reason"></p>
+            <p class="note">Recommended signal. No physical traffic light is connected.</p>
+          </aside>
+        </div>
+      </section>
+      <section class="card">
+        <div class="bar">
+          <div>
+            <h2>Saved in the database</h2>
+            <p id="saved">—</p>
+          </div>
+          <div class="links">
+            <a href="/api/live/readings.csv" download>Download readings</a>
+            <a href="/api/live/signals.csv" download>Download signals</a>
+          </div>
+        </div>
+        <div class="tables">
+          <div>
+            <h3>Latest signal commands</h3>
+            <table>
+              <thead><tr><th>Time</th><th>Command</th><th>Reason</th></tr></thead>
+              <tbody id="signals"></tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Latest readings</h3>
+            <table>
+              <thead><tr><th>Time</th><th>Road</th><th>In view</th><th>Waiting</th><th>Emergency</th></tr></thead>
+              <tbody id="readings"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="assets/icons.js"></script>
+    <script src="js/live.js"></script>
+  </body>
+</html>

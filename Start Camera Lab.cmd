@@ -7,6 +7,10 @@ if "%~1"=="--clips" (
   set "PAGE=camera.html"
   set "MODE=--clips"
 )
+if "%~1"=="--live" (
+  set "PAGE=live.html"
+  set "MODE=--live"
+)
 set "RUNTIME=%LOCALAPPDATA%\FlowPilotLab\runtime"
 set "PYTHON=%RUNTIME%\Scripts\python.exe"
 if not exist "%PYTHON%" (

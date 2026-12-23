@@ -140,6 +140,10 @@ Every line of the output is the signal state after one more second. This is the 
 
 A recorded video cannot react to the light, so its vehicles do not move when the signal turns green. The simulator shows that part.
 
+### Run it live with a database
+
+Double-click **Start Live.cmd** to read webcams, IP cameras, video files or counts from other software, for up to four roads at once. It recommends a signal from the queues it measures and saves every reading and command in an SQLite database. It runs on your computer only, and it does not control a physical signal. See [the live guide](docs/LIVE.md) for data sources, the database tables and the rules.
+
 The separate **Road camera** page (**Start Tracking Demo.cmd**) only counts vehicles in each lane of one video. It does not send events to the signal. Its video is not included in this repository. See [the camera guide](docs/CAMERA.md) to add your own.
 
 To try the simulator alone, open [index.html](frontend/index.html) in Chrome or Edge. It needs no installation. See [the simulator guide](docs/SIMULATOR.md).
@@ -218,6 +222,7 @@ python -m backend.server --open
 | --- | --- |
 | [camera.js](frontend/js/camera.js) | Takes pictures from the videos and passes events to the controller |
 | [server.py](backend/server.py) | Local server that runs the detection |
+| [live.py](backend/live.py), [live.js](frontend/js/live.js) | Live cameras, signal choice and SQLite database |
 | [vision/model.py](backend/vision/model.py) | Finds vehicles and recognises emergency vehicles |
 | [vision/tracker.py](backend/vision/tracker.py) | Follows vehicles and creates events |
 | [vision-core.js](frontend/js/vision-core.js), [vision-worker.js](frontend/js/vision-worker.js) | The same detection and tracking inside the browser |
@@ -226,7 +231,7 @@ python -m backend.server --open
 | [app.js](frontend/js/app.js), [street.js](frontend/js/street.js), [map.js](frontend/js/map.js), [junction.js](frontend/js/junction.js) | Simulator screen, in 3D and 2D |
 | [tracking.js](frontend/js/tracking.js), [vision/road.py](backend/vision/road.py) | Road camera page |
 
-More detail: [original requirements](REQUIREMENTS.md), [camera guide](docs/CAMERA.md), [simulator guide](docs/SIMULATOR.md), [integration guide](docs/INTEGRATION.md).
+More detail: [original requirements](REQUIREMENTS.md), [live guide](docs/LIVE.md), [camera guide](docs/CAMERA.md), [simulator guide](docs/SIMULATOR.md), [integration guide](docs/INTEGRATION.md).
 
 Run the checks after the launcher has installed the dependencies:
 

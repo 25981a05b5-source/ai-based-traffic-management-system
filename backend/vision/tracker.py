@@ -19,7 +19,8 @@ def centre(box):
 
 
 class Track:
-    def __init__(self, number, box, t):
+    def __init__(self, number, box, t, limit=1):
+        self.limit = limit  # longest gap in seconds that still counts as consecutive
         self.number, self.box, self.last = number, box, t
         self.velocity = (0, 0)
         self.anchor, self.since = centre(box), t
@@ -39,7 +40,7 @@ class Track:
         gap = t - self.last
         if gap:
             self.velocity = ((cx-ox)/gap, (cy-oy)/gap)
-        if gap > 1 or hypot(cx-self.anchor[0], cy-self.anchor[1]) > max(3, min(box[2:])*.09):
+        if gap > self.limit or hypot(cx-self.anchor[0], cy-self.anchor[1]) > max(3, min(box[2:])*.09):
             self.anchor, self.since = (cx, cy), t
         self.box, self.last = box, t
         waiting = t - self.since >= 2
@@ -52,7 +53,7 @@ class Track:
                 if best and float(scores[best]) >= detector.threshold[best]:
                     label = best
                     self.score = float(scores[best])
-            self.hits = self.hits + 1 if label == self.candidate and 0 < gap <= 1 else 1
+            self.hits = self.hits + 1 if label == self.candidate and 0 < gap <= self.limit else 1
             self.candidate = label
             # Goods trucks can look like an ambulance for two samples, so ask for three.
             if label and self.hits >= HITS:
@@ -75,13 +76,14 @@ class Track:
 
 
 class Tracker:
-    def __init__(self):
+    def __init__(self, limit=1):
+        self.limit = limit
         self.tracks = {}
         self.serial = 0
 
     def process(self, frame, detector, t):
         detections = detector.boxes(frame)
-        self.tracks = {i: obj for i, obj in self.tracks.items() if t-obj.last <= 2}
+        self.tracks = {i: obj for i, obj in self.tracks.items() if t-obj.last <= 2*self.limit}
         free = set(self.tracks)
         assignments = {}
         # Associate strong detections first, then recover weak matches to existing tracks.
@@ -105,7 +107,7 @@ class Tracker:
                 if detection[1] < .35:
                     continue
                 self.serial += 1
-                assignments[j] = self.tracks[self.serial] = Track(self.serial, detection[0], t)
+                assignments[j] = self.tracks[self.serial] = Track(self.serial, detection[0], t, self.limit)
             obj, event = assignments[j].update(frame, detection, t, detector)
             objects.append(obj)
             if event:
