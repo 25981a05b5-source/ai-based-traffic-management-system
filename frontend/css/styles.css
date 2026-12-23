@@ -401,6 +401,86 @@ nav a {
     display: none;
   }
 }
+.storyOn #map {
+  aspect-ratio: 840/350;
+}
+#story {
+  padding: 10px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.storyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+}
+#story h2 {
+  font-size: 19px;
+  line-height: 1.3;
+}
+#story p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+#storyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#storyRoads {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+#storyRoads li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 5px 11px;
+  line-height: 1.45;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#storyRoads span,
+#storyRoads small {
+  font-size: 12px;
+  color: var(--muted);
+}
+#storyRoads small {
+  grid-column: 1 / -1;
+}
+#storyRoads strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+#storyRoads .dot {
+  display: inline-block;
+  margin-right: 7px;
+}
+#storyRoads li.green {
+  background: #e6f8ef;
+  border-color: var(--green);
+}
+#storyRoads .green small {
+  color: #06704f;
+}
+#storyRoads .passed {
+  background: var(--bg);
+}
+@media (max-width: 700px) {
+  .storyHead {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  #storyRoads {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 #duo {
   flex: auto;
   display: grid;

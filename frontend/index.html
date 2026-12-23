@@ -64,6 +64,19 @@
               </div>
             </div>
 
+            <div id="story" hidden>
+              <div class="storyHead">
+                <div aria-live="polite">
+                  <h2 id="storyTitle"></h2>
+                  <p id="storyText"></p>
+                </div>
+                <div id="storyActions" hidden>
+                  <button id="storyAgain"><i data-icon="RotateCcw"></i>Watch again</button>
+                  <button id="storyLeave">Normal traffic</button>
+                </div>
+              </div>
+              <ol id="storyRoads" aria-label="Cars on each road"></ol>
+            </div>
             <div id="duo" aria-label="AI timing and fixed timing side by side" hidden></div>
             <div id="map" role="group" aria-label="Four-way intersection">
               <canvas id="flat" aria-label="Overhead view"></canvas>
@@ -198,6 +211,7 @@
     <div id="toast" role="status" hidden></div>
     <script src="assets/icons.js"></script>
     <script src="js/engine.js"></script>
+    <script src="js/story.js"></script>
     <script src="js/junction.js"></script>
     <script src="js/map.js"></script>
     <script src="assets/three.min.js"></script>

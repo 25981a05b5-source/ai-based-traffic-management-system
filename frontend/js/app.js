@@ -73,16 +73,19 @@ const options = (arr, value = 0) =>
         '<option value="' + i + '" ' + (i === value ? "selected" : "") + ">" + label + "</option>",
     )
     .join("");
-$("scenario").innerHTML = Object.entries(presets)
+$("scenario").innerHTML =
+  '<option value="story">' + Story.name + "</option>" +
+  Object.entries(presets)
   .map(([id, p]) => '<option value="' + id + '">' + p.name + "</option>")
   .join("");
-let sim = new Simulation().run(129),
+let sim = Story.create(),
   view = "ai",
   page = "simulator",
   logType = "ai";
 let running = !matchMedia("(prefers-reduced-motion: reduce)").matches,
   speed = 1;
 let frac = 0,
+  intro = 0, // seconds to show the starting queues before the example runs
   last = performance.now(),
   lastFrame = 0,
   timer,
@@ -168,19 +171,48 @@ function compareSides() {
       .join("");
   }
 }
+// Captions for the opening example. They disappear if the traffic is changed.
+function storyPanel() {
+  const result = Story.match(sim);
+  $("story").hidden = !result;
+  document.querySelector(".mapcard").classList.toggle("storyOn", Boolean(result));
+  if (!result) return;
+  const key = view === "both" ? "ai" : view;
+  const { title, text } = Story.caption(sim, key);
+  // Avoid repeating unchanged captions to screen readers.
+  if ($("storyTitle").textContent !== title) $("storyTitle").textContent = title;
+  if ($("storyText").textContent !== text) $("storyText").textContent = text;
+  $("storyActions").hidden = sim.t < result[key].done;
+  $("storyRoads").innerHTML = Story.roads(sim, key)
+    .map(
+      (r) =>
+        '<li class="' + r.state + '"><span><i class="dot ' + r.light + '"></i>' + r.name + "</span><strong>" + r.cars +
+        (r.cars === 1 ? " car" : " cars") + "</strong><small>" + r.text + "</small></li>",
+    )
+    .join("");
+}
+// Pause when the watched signal has cleared every car. Play continues to the fixed-timing result.
+function storyStop() {
+  const result = Story.match(sim);
+  if (!result) return null;
+  const ends = view === "ai" ? [result.ai.done, result.fixed.done] : [result.fixed.done];
+  return ends.find((t) => t > sim.t) ?? null;
+}
 function stats() {
   if (view === "both") return compareSides();
   const net = shown(),
     n = net.nodes[0],
     m = net.metrics();
-  const target = asDuration(Traffic.waitTarget);
+  const story = Story.match(sim);
+  const target = asDuration(story ? Story.target : Traffic.waitTarget);
+  const status = story && !net.fixed ? (m.wait > Story.target ? "over" : "normal") : m.waitStatus;
   const note = {
     normal: "Target " + target,
     protect: "Protect " + target,
     over: "Over " + target,
     officer: "Target paused",
     fixed: "Fixed timing",
-  }[m.waitStatus];
+  }[status];
   const lanes = n.q
     .map(
       (q, d) =>
@@ -196,9 +228,9 @@ function stats() {
   $("stats").innerHTML =
     lanes +
     '<div class="stat average ' +
-    m.waitStatus +
+    status +
     '"><div><span>Average wait</span><strong>' +
-    asDuration(m.wait) +
+    asDuration(story ? Math.round(m.wait) : m.wait) + // match the rounded captions
     "</strong><small>" +
     note +
     "</small></div></div>";
@@ -426,7 +458,7 @@ function historyView() {
 }
 function showVolume(value) {
   $("volume").value = value;
-  $("percent").textContent = sim.external ? "JSON feed" : value + "%";
+  $("percent").textContent = sim.external ? "Set by scenario" : value + "%";
   $("inflow").disabled = sim.external;
   $("inflow").classList.toggle(
     "custom",
@@ -446,6 +478,7 @@ function refresh() {
   $("step").disabled = sim.t === 86400;
   if (!dragVolume) showVolume(sim.volume);
   if (page === "simulator") {
+    storyPanel();
     stats();
     controlStatus();
     draw();
@@ -484,8 +517,9 @@ function start(next, play = true) {
   sim = next;
   running = play;
   frac = 0;
+  intro = Story.match(sim) && !sim.t ? 5 : 0;
   last = performance.now();
-  $("scenario").value = sim.scenario;
+  $("scenario").value = Story.match(sim) ? "story" : sim.scenario;
 
   refresh();
 }
@@ -622,6 +656,7 @@ $("settings").onclick = () => {
     "Apply & restart",
     (f) => {
       const o = { min: +f.get("min"), max: +f.get("max"), fixed: +f.get("fixed"), bus: f.has("bus") };
+      if (sim.options.target) o.target = sim.options.target;
       start(new Simulation({ ...sim.config(), options: o }), running);
     },
   );
@@ -714,12 +749,24 @@ $("volume").onblur = () => {
 };
 $("scenario").onchange = (e) => {
   $("more").open = false;
-  start(new Simulation({ scenario: e.target.value, options: sim.options }), running);
+  const story = e.target.value === "story";
+  start(
+    story ? Story.create(sim.options) : new Simulation({ scenario: e.target.value, options: usual(sim.options) }),
+    story || running,
+  );
   location.hash = "simulator";
   toast("New scenario · Elapsed time and inputs reset");
 };
+$("storyAgain").onclick = () => start(Story.create(sim.options));
+const usual = ({ target, ...options }) => options; // only the example uses the average-wait check
+$("storyLeave").onclick = () => start(new Simulation({ options: usual(sim.options) }).run(129));
 $("reset").onclick = () => {
-  start(new Simulation({ scenario: sim.scenario, options: sim.options }), false);
+  start(
+    $("scenario").value === "story"
+      ? Story.create(sim.options)
+      : new Simulation({ scenario: sim.scenario, options: usual(sim.options) }),
+    false,
+  );
   toast("Reset to zero · Inputs cleared");
 };
 $("play").onclick = () => {
@@ -762,11 +809,17 @@ function frame(now) {
   const dt = Math.min(250, now - last) / 1000;
   last = now;
   if (running && page === "simulator" && !$("modal").open && !document.hidden) {
-    frac += speed * dt;
+    if (intro > 0) intro -= dt;
+    else frac += speed * dt;
     const count = Math.floor(frac);
     if (count > 0) {
-      sim.run(demoEnd === null ? count : Math.min(count, demoEnd - sim.t));
+      const stop = demoEnd ?? storyStop();
+      sim.run(stop === null ? count : Math.min(count, stop - sim.t));
       frac -= count;
+      if (demoEnd === null && stop !== null && sim.t >= stop) {
+        running = false;
+        frac = 0;
+      }
       if (demoEnd !== null && sim.t >= demoEnd) {
         demoEnd = null;
         running = false;

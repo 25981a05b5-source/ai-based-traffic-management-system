@@ -142,6 +142,9 @@
       duration: 0,
       prev: 3,
       forced: null,
+      largest: 0, // longest-queue greens since the last early turn for the first arrival
+      pick: null,
+      check: null,
     };
   }
   class Network {
@@ -308,6 +311,30 @@
       const horizon = Math.min(rotation, Math.max(phase, this.t));
       return sum(n.q.map((q) => q.length)) * horizon >= budget ? "protect" : "normal";
     }
+    // Estimated average wait of everyone so far if the roads go in this order.
+    estimate(n, order) {
+      let start = n.phase === "red" ? 0 : amber + allRed,
+        total = this.wait;
+      for (const d of order) {
+        n.q[d].forEach((_, i) => (total += start + i * 1.2));
+        start += Math.max(this.options.min, n.q[d].length * 1.2) + amber + allRed;
+      }
+      return total / this.entries;
+    }
+    // Optional rule: after the two longest queues, let the earliest arrival go next
+    // if the estimated average wait stays within the target.
+    firstArrival(n, ranked) {
+      const { target } = this.options;
+      const others = ranked.filter((item) => item.d !== n.prev && item.count);
+      if (!target || n.largest < 2 || others.length < 2) return null;
+      const first = others.reduce((a, b) => {
+        const x = n.q[a.d][0],
+          y = n.q[b.d][0];
+        return y.arrived < x.arrived || (y.arrived === x.arrived && y.id < x.id) ? b : a;
+      });
+      const average = this.estimate(n, [first, ...others.filter((item) => item !== first)].map((item) => item.d));
+      return { item: first, average, ok: average <= target };
+    }
     decide(j, model) {
       const n = this.nodes[j],
         current = n.direction,
@@ -385,7 +412,10 @@
             ? b.old - a.old
             : b.score - a.score,
       );
-      let best = ranked[0];
+      let best = ranked[0],
+        check = null;
+      if (!green || !n.q[current].length) check = this.firstArrival(n, ranked);
+      if (check?.ok) best = check.item;
       if (green) {
         const active = waiting.find((item) => item.d === current);
         const other = ranked.find((item) => item.d !== current);
@@ -407,6 +437,15 @@
           best = tail || (keep && (protect || !nearDeadline || n.age < (busy ? 25 : 12))) ? active : other;
         }
       } else if (this.t > 0 && ranked.length > 1 && best.d === n.prev) best = ranked[1];
+      if (check) n.check = { average: check.average, ok: check.ok, d: check.item.d };
+      if (check?.ok)
+        return {
+          direction: best.d,
+          pick: "first",
+          why:
+            "Average wait about " + Math.round(check.average) + " s, within " + this.options.target +
+            " s · first to arrive goes next.",
+        };
       const why =
         (n.recover > this.t ? "Recovery · " : protect ? "Wait target · " : "") +
         best.count +
@@ -437,6 +476,8 @@
       } else {
         n.phase = "green";
         n.prev = n.direction;
+        n.pick = plan.pick ?? null;
+        n.largest = n.pick === "first" ? 0 : n.largest + 1;
         if (n.manual?.next === n.direction) n.manual.next = null;
         n.reason = plan.why;
         this.record(j, directionName(n.direction) + " green · " + plan.why);
@@ -471,7 +512,10 @@
         const max = n.age >= (this.fixed ? this.options.fixed : this.options.max);
         const preempt = !this.fixed && plan.direction !== n.direction && Boolean(this.priority());
         const held = n.manual && !n.manual.allowed[n.direction] && !this.priority();
-        if (preempt || held || max || (n.age >= this.options.min && plan.direction !== n.direction)) {
+        // With the average-wait rule, a road that has cleared doesn't hold green for the full minimum.
+        const cleared = this.options.target && !n.q[n.direction]?.length;
+        const min = cleared ? Math.min(5, this.options.min) : this.options.min;
+        if (preempt || held || max || (n.age >= min && plan.direction !== n.direction)) {
           n.phase = "amber";
           n.age = 0;
           n.forced = preempt ? "emergency" : held ? "hold" : max ? "max" : "switch";
@@ -615,7 +659,7 @@
         typeof external !== "boolean"
       )
         throw Error("Invalid scenario");
-      const { min, max, fixed, bus } = options;
+      const { min, max, fixed, bus, target } = options;
       if (
         ![min, max, fixed].every(Number.isInteger) ||
         min < 5 ||
@@ -624,14 +668,15 @@
         max > 90 ||
         fixed < min ||
         fixed > max ||
-        typeof bus !== "boolean"
+        typeof bus !== "boolean" ||
+        (target !== undefined && (!Number.isInteger(target) || target < 10 || target > 300))
       )
         throw Error("Use 5–30 s minimum and a fixed green between the minimum and maximum (up to 90 s).");
       if (!Array.isArray(events) || events.length > 100000) throw Error("Invalid event list");
       events.forEach(validateEvent);
       this.seed = seed;
       this.scenario = scenario;
-      this.options = { min, max, fixed, bus };
+      this.options = { min, max, fixed, bus, ...(target && { target }) };
       this.external = external;
       this.events = events.slice().sort((a, b) => a.t - b.t);
       this.index = 0;

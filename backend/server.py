@@ -31,7 +31,7 @@ STATIC = {
     "index.html", "camera.html", "tracking.html", "connected.html",
     "css/styles.css", "css/camera.css", "css/tracking.css", "css/connected.css",
     "js/camera.js", "js/report.js", "js/start.js", "js/tracking.js",
-    "js/app.js", "js/engine.js", "js/junction.js", "js/street.js", "js/map.js", "js/corridor.js", "js/connected.js",
+    "js/app.js", "js/engine.js", "js/story.js", "js/junction.js", "js/street.js", "js/map.js", "js/corridor.js", "js/connected.js",
     "assets/logo.svg", "assets/three.min.js", "assets/icons.js",
     "assets/manrope-latin-wght-normal.woff2",
 }

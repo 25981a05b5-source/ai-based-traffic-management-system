@@ -68,6 +68,15 @@ Waiting time counts more (0.42 instead of 0.17) just after an emergency, or when
 
 Green time follows the queue, from 8 to 45 seconds. When only one or two vehicles are left, they go before the signal moves on. For example, one car arrives on North, then 10 cars wait on East, 5 on South and 7 on West. The order is North, East, West, South. All roads are clear after 50 seconds, against 114 seconds with fixed 30-second greens.
 
+**The simulator opens with a version of this example.** North's single car came first and East's 10 cars are waiting at the start. South and West then fill slowly, one car at a time, over the first 20 seconds. It also turns on an optional rule with a 1-minute target for the average wait:
+
+1. The two longest queues go first: East with 10 cars, then West with 7.
+2. The controller estimates the average wait if the earliest arrival goes next. It is about 16 seconds, so North's single car goes. If the estimate were over 1 minute, the longest queue would go instead.
+3. North's light changes soon after its car has passed. With this rule, a road that has cleared keeps green for 5 seconds instead of 8. Amber and all red still run in full.
+4. South goes last, with 5 cars.
+
+All cars pass in 47 seconds with an average wait of 15 seconds. Fixed timing takes 114 seconds, with 62. The other traffic patterns and the benchmark don't use this rule.
+
 Some requests come before the score, in this order:
 
 1. **Emergency vehicle.** Its road is next.
@@ -223,7 +232,7 @@ Run the checks after the launcher has installed the dependencies:
 
 ```powershell
 & "$env:LOCALAPPDATA\FlowPilotLab\runtime\Scripts\python.exe" -m unittest discover -s tests -p "test_*.py"
-node --test tests/engine.test.js tests/tracking.test.js tests/report.test.js tests/vision.test.js
+node --test tests/engine.test.js tests/tracking.test.js tests/report.test.js tests/vision.test.js tests/corridor.test.js tests/story.test.js
 node tests/benchmark.cjs 900 20
 ```
 

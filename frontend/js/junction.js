@@ -82,7 +82,10 @@
           bucket = Number(rescue);
         const length = lengths[v.kind];
         let offset = gap[bucket] + length / 2;
-        if (v.arrived === net.t - 1) offset += Math.max(0, 22 - offset) * (1 - frac) ** 2;
+        const age = net.t - 1 + frac - v.arrived;
+        if (net.approach && v.arrived && age < net.approach)
+          offset += Math.max(0, 62 - offset) * (1 - Math.max(0, age) / net.approach) ** 1.5;
+        else if (v.arrived === net.t - 1) offset += Math.max(0, 22 - offset) * (1 - frac) ** 2;
         if (offset < 81) add(v, pose(d, v.turn, -offset, rescue), rescue);
         gap[bucket] += length + 0.92;
         if (!rescue && gap[0] > 81) break;
