@@ -125,18 +125,22 @@ class Signal:
         return command
 
 
-def parse_source(text):
+def parse_source(text, hosted=False):
     """Return (kind, value, label). The label never contains a camera password."""
     text = str(text).strip().strip('"')
+    if text.lower() == "browser":
+        return "browser", None, "Camera or video in the browser"
     if text.lower() == "sensor":
         return "sensor", None, "Sensor or other software"
     if re.fullmatch(r"\d", text):
+        if hosted:
+            raise ValueError("A hosted server has no webcam. Choose this device's camera instead.")
         return "webcam", int(text), f"Webcam {text}"
     if re.match(r"(rtsp|rtsps|http|https)://", text, re.I):
         host = re.sub(r"^(\w+://)(?:[^/]*@)?([^/?#]*).*$", r"\1\2", text)
         return "stream", text, f"IP camera {host}"
     path = Path(text)
-    if not path.is_absolute():
+    if hosted or not path.is_absolute():
         path = VIDEOS / path.name
     if path.suffix.lower() not in TYPES or not path.is_file():
         raise ValueError("Video not found. Put it in the videos folder, or paste its full path.")
@@ -196,10 +200,28 @@ class Camera(Thread):
             return self.picture, self.stamp, self.part, self.status
 
 
+class Upload:
+    """Pictures that the live page sends from a camera or video on the viewer's device."""
+    def __init__(self):
+        self.lock, self.halt = Lock(), Event()
+        self.latest = None, None, 0, "Waiting for pictures"
+
+    def start(self):
+        pass
+
+    def push(self, picture, part):
+        with self.lock:
+            self.latest = picture, time.monotonic(), part, "Live"
+
+    def read(self):
+        with self.lock:
+            return self.latest
+
+
 class Live:
-    def __init__(self, db, lock, detector):
+    def __init__(self, db, lock, detector, hosted=False):
         """`lock` guards the shared models. `detector` returns them."""
-        self.db, self.models, self.detector = db, lock, detector
+        self.db, self.models, self.detector, self.hosted = db, lock, detector, hosted
         self.state, self.control = Lock(), Lock()
         self.halt, self.threads, self.session = Event(), [], None
         self.roads, self.signal, self.error = {}, None, None
@@ -217,7 +239,7 @@ class Live:
             if name not in ROADS:
                 raise ValueError("Unknown road")
             if str(text).strip():
-                found[ROADS.index(name)] = parse_source(text)
+                found[ROADS.index(name)] = parse_source(text, self.hosted)
         if not found:
             raise ValueError("Choose a camera, video or sensor for at least one road.")
         with self.control:
@@ -237,7 +259,7 @@ class Live:
             if threaded:
                 for d, (kind, value, _) in found.items():
                     if kind != "sensor":
-                        self.roads[d]["camera"] = Camera(kind, value)
+                        self.roads[d]["camera"] = Upload() if kind == "browser" else Camera(kind, value)
                         self.roads[d]["camera"].start()
                 # Separate threads, so slow picture analysis never delays the lights.
                 self.threads = [Thread(target=self.repeat, args=(self.halt, *job), daemon=True)
@@ -340,6 +362,13 @@ class Live:
         with self.state:
             road.update(reading=reading, jpeg=jpeg, stamp=stamp)
 
+    def upload(self, name, picture, part):
+        with self.state:
+            road = self.roads.get(ROADS.index(name)) if self.session and name in ROADS else None
+            if not road or road["kind"] != "browser" or not road["camera"]:
+                raise LookupError("Live mode is not waiting for pictures on this road")
+            road["camera"].push(picture, part)
+
     def receive(self, data):
         """Counts from another device or program, for a road set to 'sensor'."""
         if not isinstance(data, dict) or data.get("road") not in ROADS:
@@ -375,7 +404,7 @@ class Live:
                 s = self.signal
                 signal = dict(states=dict(zip(ROADS, s.states())), phase=s.phase, road=ROADS[s.road], reason=s.reason,
                               seconds=0 if s.since is None else int(t-s.since))
-            out = dict(running=running, session=self.session, simulationOnly=True, roads=roads, signal=signal,
+            out = dict(running=running, hosted=self.hosted, session=self.session, simulationOnly=True, roads=roads, signal=signal,
                        error=self.error and self.error[1])
         with closing(sqlite3.connect(self.db)) as con:
             out["saved"] = dict(readings=con.execute("SELECT COUNT(*) FROM live_readings").fetchone()[0],

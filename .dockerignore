@@ -1,0 +1,9 @@
+.git
+output
+videos
+tests
+docs
+**/__pycache__
+**/*.mp4
+**/*.webm
+**/*.sqlite3

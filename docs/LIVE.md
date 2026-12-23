@@ -1,6 +1,6 @@
 # Live cameras and database
 
-Live mode reads up to four roads at the same time, decides which road should get green, and saves every reading and signal command in an SQLite database. It runs on your own computer, not on the public website.
+Live mode reads up to four roads at the same time, decides which road should get green, and saves every reading and signal command in an SQLite database. It runs on your own computer, not on GitHub Pages. It can also be [hosted on Railway](RAILWAY.md).
 
 **It recommends a signal. It does not control a physical traffic light.** Real use needs an approved signal controller with its own safety hardware, tested cameras and permission from the traffic authority.
 
@@ -14,6 +14,8 @@ Live mode reads up to four roads at the same time, decides which road should get
 
 | Source | What to do |
 | --- | --- |
+| Phone or laptop camera | Choose **This device's camera** and allow it. The page must stay open. |
+| Video from this device | Choose **Video from this device** and pick the file. The page must stay open. |
 | Webcam | Choose **Webcam**. Aim it at one incoming road and keep it still. |
 | IP or CCTV camera | Choose **IP camera address** and enter its `rtsp://` or `http://` address. The camera's manual or app shows it. |
 | Phone | Use an IP camera app that gives an address, then enter it as above. |

@@ -32,13 +32,20 @@ const inputs = roadNames.map((name) => {
   const box = make("div", undefined, "source"),
     label = make("label", name + " road"),
     kind = make("select"),
-    detail = make("input");
+    detail = make("input"),
+    file = make("input");
+  file.type = "file";
+  file.accept = "video/*";
+  file.hidden = true;
+  file.setAttribute("aria-label", name + " road video");
   kind.id = "kind-" + name;
   label.htmlFor = kind.id;
   detail.hidden = true;
   detail.setAttribute("aria-label", name + " road address or file path");
   for (const [value, text] of [
     ["", "Not used"],
+    ["device", "This device's camera"],
+    ["clip", "Video from this device"],
     ["0", "Webcam"],
     ["1", "Second webcam"],
     ["stream", "IP camera address"],
@@ -49,13 +56,75 @@ const inputs = roadNames.map((name) => {
   kind.onchange = () => {
     const typed = kind.value === "stream" || kind.value === "path";
     detail.hidden = !typed;
+    file.hidden = kind.value !== "clip";
     detail.placeholder = kind.value === "stream" ? "rtsp://192.168.1.20/stream" : "C:\\Videos\\north.mp4";
     if (typed) detail.focus();
   };
-  box.append(label, kind, detail);
+  box.append(label, kind, detail, file);
   $("sources").append(box);
-  return { name, kind, value: () => (detail.hidden ? kind.value : detail.value) };
+  const local = () => kind.value === "device" || kind.value === "clip";
+  return { name, kind, file, local, value: () => (local() ? "browser" : detail.hidden ? kind.value : detail.value) };
 });
+
+// Play a camera or clip here and send one picture a second for analysis.
+let senders = [];
+async function openLocal({ name, kind, file }) {
+  const video = make("video");
+  video.muted = video.playsInline = true;
+  const sender = { name, video, part: 0, last: 0 };
+  if (kind.value === "clip") {
+    if (!file.files[0]) throw Error("Choose a video for " + name + " road.");
+    video.loop = true;
+    video.src = sender.url = URL.createObjectURL(file.files[0]);
+  } else {
+    if (!navigator.mediaDevices) throw Error("This browser cannot use the camera here.");
+    try {
+      sender.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 } },
+      });
+    } catch {
+      throw Error("Allow the camera for " + name + " road, or choose another source.");
+    }
+    video.srcObject = sender.stream;
+  }
+  senders.push(sender);
+  await video.play().catch(() => {
+    throw Error("This browser cannot play the video for " + name + " road.");
+  });
+}
+function closeLocal() {
+  for (const s of senders) {
+    clearTimeout(s.timer);
+    s.closed = true;
+    s.video.pause();
+    s.stream?.getTracks().forEach((track) => track.stop());
+    if (s.url) URL.revokeObjectURL(s.url);
+  }
+  senders = [];
+}
+async function send(s) {
+  const began = Date.now(),
+    { videoWidth: w, videoHeight: h, currentTime } = s.video;
+  try {
+    if (currentTime < s.last) s.part++; // the clip started again
+    s.last = currentTime;
+    const size = Math.min(1, 768 / Math.max(w, h)),
+      canvas = make("canvas");
+    canvas.width = Math.round(w * size);
+    canvas.height = Math.round(h * size);
+    canvas.getContext("2d").drawImage(s.video, 0, 0, canvas.width, canvas.height);
+    const body = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    await fetch("/api/live/frame?road=" + s.name + "&part=" + s.part, {
+      method: "POST",
+      headers: { "X-FlowPilot": "1" },
+      body,
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    console.warn("Picture not sent", error);
+  }
+  if (!s.closed) s.timer = setTimeout(() => send(s), Math.max(50, 1000 - (Date.now() - began)));
+}
 
 const cards = {};
 function card(road) {
@@ -80,8 +149,11 @@ function card(road) {
   return (cards[road] = { el, source, image, note, seen, waiting, alert });
 }
 
-let session = null;
+let session = null,
+  starting = false;
 function show(state) {
+  if (!state.running && senders.length && !starting) closeLocal();
+  if (state.hosted) document.querySelectorAll('option[value="0"],option[value="1"],option[value="path"]').forEach((o) => o.remove());
   $("setup").hidden = state.running;
   $("running").hidden = !state.running;
   $("saved").textContent = state.saved.readings + " readings and " + state.saved.signals + " signal commands";
@@ -147,16 +219,24 @@ $("setup").onsubmit = async (event) => {
   event.preventDefault();
   tell("");
   $("start").disabled = true;
+  starting = true;
   try {
-    show(await call("/start", Object.fromEntries(inputs.map((i) => [i.name, i.value()]))));
+    closeLocal();
+    for (const input of inputs) if (input.local()) await openLocal(input);
+    const state = await call("/start", Object.fromEntries(inputs.map((i) => [i.name, i.value()])));
+    senders.forEach(send);
+    show(state);
   } catch (error) {
+    closeLocal();
     tell(error.message);
   }
+  starting = false;
   $("start").disabled = false;
 };
 $("stop").onclick = async () => {
   $("stop").disabled = true;
   try {
+    closeLocal();
     show(await call("/stop", {}));
   } catch (error) {
     tell(error.message);

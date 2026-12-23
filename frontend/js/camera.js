@@ -515,17 +515,25 @@ $("copy").onclick = async () => {
 };
 $("run").onclick = analyse;
 $("reset").onclick = () => reset().catch((err) => tell(err.message, true));
+let hosted = false;
 async function connect() {
   await reset();
   try {
     if (location.protocol === "file:") throw Error();
     const response = await fetch("/api/status", { signal: AbortSignal.timeout(15000) });
     if (response.status === 404) await startBrowserAI();
-    else if (!response.ok || !(await response.json()).ready) throw Error();
+    else {
+      const state = response.ok ? await response.json() : {};
+      if (!state.ready) throw Error();
+      hosted = state.hosted;
+      if (hosted)
+        $("privacy").textContent =
+          "Pictures from your clips are sent to this server for analysis and are not saved. Only counts, times and alert totals are saved.";
+    }
     ready = true;
 
     $("status").className = "online";
-    $("status").textContent = worker ? "AI ready in this browser" : "Local AI ready";
+    $("status").textContent = worker ? "AI ready in this browser" : hosted ? "Server AI ready" : "Local AI ready";
     refreshHistory();
   } catch (error) {
     if (worker) {

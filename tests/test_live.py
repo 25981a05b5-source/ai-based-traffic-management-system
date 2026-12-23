@@ -1,12 +1,15 @@
 from contextlib import closing
 from pathlib import Path
+import base64
 import sqlite3
 import tempfile
 import unittest
 
+import cv2
+
 from backend.live import Signal, parse_source
 from backend.server import create_app
-from tests.test_camera import MockDetector
+from tests.test_camera import FRAME, MockDetector
 
 HEADERS = {"Origin": "http://localhost", "X-FlowPilot": "1"}
 
@@ -126,6 +129,48 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(r["ended"] for r in rows))
         self.assertFalse(self.client.get("/api/live").json["running"])
+
+
+class HostedTests(unittest.TestCase):
+    def app(self, password="a-long-password"):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        app = create_app(Path(folder.name), MockDetector(), hosted=dict(hosts=["demo.test"], password=password))
+        self.addCleanup(app.extensions["live"].stop)
+        return app
+
+    def test_live_mode_needs_the_password(self):
+        client = self.app().test_client()
+        base = dict(base_url="https://demo.test")
+        self.assertEqual(client.get("/", **base).status_code, 200)
+        self.assertTrue(client.get("/api/status", **base).json["hosted"])
+        self.assertEqual(client.get("/", base_url="https://other.test").status_code, 400)
+        for path in ("/live.html", "/api/live", "/api/live/readings.csv", "/api/live/picture/North"):
+            self.assertEqual(client.get(path, **base).status_code, 401)
+            self.assertEqual(client.get(path, auth=("x", "wrong"), **base).status_code, 401)
+        self.assertEqual(client.get("/api/live", auth=("x", "a-long-password"), **base).status_code, 200)
+        self.assertEqual(self.app(None).test_client().get("/api/live", **base).status_code, 503)
+
+    def test_browser_pictures_behind_the_https_proxy(self):
+        app = self.app()
+        client = app.test_client()
+        token = base64.b64encode(b"x:a-long-password").decode()
+        headers = {"Origin": "https://demo.test", "X-FlowPilot": "1", "X-Forwarded-Proto": "https",
+                   "Host": "demo.test", "Authorization": "Basic " + token}
+        def start(source):
+            return client.post("/api/live/start", json={"North": source}, headers=headers)
+        for blocked in ("0", "C:/Windows/video.mp4", "/etc/passwd"):
+            self.assertEqual(start(blocked).status_code, 400)
+        self.assertEqual(start("browser").status_code, 200)
+        jpeg = cv2.imencode(".jpg", FRAME)[1].tobytes()
+        def send(road):
+            return client.post("/api/live/frame?road=" + road, data=jpeg, content_type="image/jpeg", headers=headers)
+        self.assertEqual(send("North").status_code, 200)
+        self.assertEqual(send("East").status_code, 409)
+        live = app.extensions["live"]
+        live.watch(0)
+        self.assertEqual(live.snapshot()["roads"][0]["vehicles"], 1)
+        self.assertEqual(client.post("/api/live/stop", json={}, headers={**headers, "Origin": "https://evil.test"}).status_code, 403)
 
 
 if __name__ == "__main__":

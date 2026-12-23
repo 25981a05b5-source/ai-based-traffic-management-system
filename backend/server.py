@@ -6,6 +6,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 from collections import OrderedDict
 from contextlib import closing
 import csv
+import hmac
 import io
 import re
 import sqlite3
@@ -17,6 +18,7 @@ import webbrowser
 import cv2
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 import numpy as np
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 if __package__:
     from .vision.model import Detector, ROOT
@@ -41,9 +43,29 @@ STATIC = {
 }
 
 
-def create_app(home=HOME, detector=None, road=None):
+def read_jpeg():
+    """The picture in this request, or an error response."""
+    if request.mimetype != "image/jpeg":
+        abort(415)
+    data = request.get_data()
+    if not data.startswith(b"\xff\xd8\xff"):
+        abort(400)
+    try:
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:
+        abort(400)
+    if image is None or min(image.shape[:2]) < 48 or max(image.shape[:2]) > 1600:
+        abort(400)
+    return image
+
+
+def create_app(home=HOME, detector=None, road=None, hosted=None):
+    """`hosted` is None on your own computer, or dict(hosts, password) on a public server."""
     app = Flask(__name__, static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=1600000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
+    if hosted:
+        app.config["TRUSTED_HOSTS"] = hosted["hosts"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
     home.mkdir(parents=True, exist_ok=True)
     db = home/"history.sqlite3"
     with closing(sqlite3.connect(db)) as con:
@@ -63,7 +85,20 @@ def create_app(home=HOME, detector=None, road=None):
         detector = detector or Detector()
         return detector
 
-    live = app.extensions["live"] = Live(db, lock, models)
+    live = app.extensions["live"] = Live(db, lock, models, bool(hosted))
+
+    @app.before_request
+    def protect():
+        """On a public server, only people with the password can see or change live mode."""
+        if not hosted or not (request.path == "/live.html" or request.path.startswith("/api/live")):
+            return None
+        password = hosted["password"] or ""
+        if len(password) < 8:
+            return Response("Live mode is off. Set LIVE_PASSWORD (8 characters or more) on the server.", 503)
+        given = request.authorization.password if request.authorization else None
+        if not given or not hmac.compare_digest(given.encode(), password.encode()):
+            return Response("Enter the live mode password.", 401, {"WWW-Authenticate": 'Basic realm="AutoPilot live"'})
+        return None
 
     @app.before_request
     def local():
@@ -84,7 +119,7 @@ def create_app(home=HOME, detector=None, road=None):
 
     @app.get("/")
     @app.get("/<path:name>")
-    def static_page(name="index.html"):
+    def static_page(name="camera.html" if hosted else "index.html"):
         if name not in STATIC:
             abort(404)
         return send_from_directory(FRONTEND, name)
@@ -97,7 +132,7 @@ def create_app(home=HOME, detector=None, road=None):
             except (cv2.error, OSError, ValueError, KeyError, StopIteration):
                 app.logger.exception("Cannot load models")
                 return jsonify(error="Local models unavailable. Open the simulator."), 503
-        return jsonify(ready=True)
+        return jsonify(ready=True, hosted=bool(hosted))
 
     @app.get("/assets/cctv/reference.mp4")
     def road_video():
@@ -170,6 +205,14 @@ def create_app(home=HOME, detector=None, road=None):
             return jsonify(error=str(error)), 409
         return jsonify(saved=True)
 
+    @app.post("/api/live/frame")
+    def live_frame():
+        try:
+            live.upload(request.args.get("road"), read_jpeg(), request.args.get("part", 0, type=int))
+        except LookupError as error:
+            return jsonify(error=str(error)), 409
+        return jsonify(received=True)
+
     @app.get("/api/live/picture/<name>")
     def live_picture(name):
         data = live.picture(ROADS.index(name)) if name in ROADS else None
@@ -208,17 +251,7 @@ def create_app(home=HOME, detector=None, road=None):
             abort(400)
         if not re.fullmatch("[a-f0-9]{32}", run) or lane not in range(4) or t not in range(172800 if monitor else 86400):
             abort(400)
-        if request.mimetype != "image/jpeg":
-            abort(415)
-        data = request.get_data()
-        if not data.startswith(b"\xff\xd8\xff"):
-            abort(400)
-        try:
-            image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
-        except cv2.error:
-            abort(400)
-        if image is None or min(image.shape[:2]) < 48 or max(image.shape[:2]) > 1600:
-            abort(400)
+        image = read_jpeg()
         with lock:
             if detector is None:
                 abort(503)
