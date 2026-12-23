@@ -34,6 +34,8 @@ const waitFor = (el, event, action) =>
     action();
   });
 let ready = false,
+  loading = false, // the browser AI is downloading; clips can already be added
+  progress = 0,
   running = false,
   busy = false,
   done = false,
@@ -67,6 +69,7 @@ const lanes = directions.map((name, d) => {
       unload(lane);
       attach(lane, video, file.name, video.duration, url);
       await reset();
+      showLoading();
     } catch (err) {
       URL.revokeObjectURL(url);
       tell(err.message, true);
@@ -78,6 +81,7 @@ const lanes = directions.map((name, d) => {
   get(".remove").onclick = async () => {
     unload(lane);
     await reset();
+    showLoading();
   };
   let start;
   const coords = (e) => {
@@ -195,6 +199,14 @@ function ask(message, transfer = []) {
     worker.postMessage({ ...message, id }, transfer);
   });
 }
+function showLoading() {
+  if (!loading || $("notice").classList.contains("error")) return;
+  tell(
+    lanes.some((l) => l.media)
+      ? "Video added. Analyse unlocks when the AI has loaded: " + progress + "%."
+      : "You can add videos now. Loading the AI models: " + progress + "%. The first visit downloads about 42 MB.",
+  );
+}
 async function startBrowserAI() {
   document.querySelector(".trafficDemo").hidden = document.querySelector(".history").hidden = true;
   $("status").textContent = "Loading AI…";
@@ -210,12 +222,16 @@ async function startBrowserAI() {
       // One core still works.
     }
   }
-  tell("Loading the AI models. The first visit downloads about 42 MB.");
+  loading = true;
+  showLoading();
+  controls();
   worker = new Worker("js/vision-worker.js");
   worker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
-      $("status").textContent = "Loading AI " + data.progress + "%";
-      tell("Loading the AI models: " + data.progress + "%. The first visit downloads about 42 MB.");
+      if (!loading) return;
+      progress = data.progress;
+      $("status").textContent = "Loading AI " + progress + "%";
+      showLoading();
       return;
     }
     const job = jobs.get(data.id);
@@ -227,8 +243,12 @@ async function startBrowserAI() {
     for (const job of jobs.values()) job.reject(Error("The browser could not run the AI models."));
     jobs.clear();
   };
-  await ask({ type: "load" });
-  tell("");
+  try {
+    await ask({ type: "load" });
+  } finally {
+    loading = false;
+  }
+  if (!$("notice").classList.contains("error")) tell("");
 }
 async function detect(lane, t) {
   await capture(lane, t);
@@ -270,7 +290,7 @@ function controls() {
   $("reset").disabled = locked;
 
   $("replay").disabled = locked || !sim?.events.length;
-  lanes.forEach((l) => l.el.querySelectorAll("button").forEach((b) => (b.disabled = locked || !ready)));
+  lanes.forEach((l) => l.el.querySelectorAll("button").forEach((b) => (b.disabled = locked || !(ready || loading))));
 }
 function stats() {
   const n = sim.ai.nodes[0],
@@ -514,6 +534,7 @@ async function connect() {
       $("status").className = "offline";
       $("status").textContent = "AI unavailable";
       tell("Cannot load the AI models. " + error.message + " Reload the page in Chrome or Edge.", true);
+      controls();
       return;
     }
     $("status").className = "offline";

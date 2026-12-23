@@ -130,7 +130,7 @@ Every line of the output is the signal state after one more second. This is the 
 
 ## Try it with video
 
-1. Open the [live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/). The first visit downloads about 42 MB.
+1. Open the [live demo](https://25981a05b5-source.github.io/ai-based-traffic-management-system/). The first visit downloads about 42 MB. You can add videos while it loads; **Analyse** unlocks when the AI is ready.
 2. Or run it faster on Windows: double-click **Start Camera Lab.cmd**, then choose **Custom clips**. It needs Python 3.10 and downloads the [dependencies](backend/requirements.txt) the first time.
 3. Add one video for each road you want to test. Use a fixed camera facing the queue.
 4. Drag a box around the queue in each video, then choose **Analyse**.
