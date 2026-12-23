@@ -16,4 +16,4 @@ Open the address to reach the video analysis page. For `/live.html`, the browser
 - Pictures travel to the server for analysis. They are not saved. Only people with the password can see the live pictures and the database.
 - One live session is shared by everyone who has the password.
 - Keep one replica. The live state is held in memory.
-- Pushing to `main` deploys again and ends a running live session.
+- If Railway is connected to your GitHub account, pushing to `main` deploys again. If you only pasted the public repository link, deploy again yourself in Railway. Each deployment ends a running live session.
