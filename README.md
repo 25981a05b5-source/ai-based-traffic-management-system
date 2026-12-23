@@ -227,6 +227,10 @@ node --test tests/engine.test.js tests/tracking.test.js tests/report.test.js tes
 node tests/benchmark.cjs 900 20
 ```
 
+## Team
+
+**Team Paradox**: Abhishek, Bhuvan, Dheeraj Sri Sai Ram and Hanshika
+
 ## Scope
 
 This is a simulation and offline analysis tool. It sends no commands to traffic lights. All timings are model assumptions. Deployment would require measured local data, calibrated geometry, independent safety validation, authenticated operator controls, tested fallback and integration with the relevant authority. Live CCTV integration, automatic crash detection, live GPS, weather feeds, measured emissions and citywide control remain outside this prototype.
