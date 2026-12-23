@@ -44,14 +44,27 @@ def roof(image):
     return image[:max(8, round(.42*len(image)))]
 
 
+def siren(image):
+    """True when red or amber warning lights are lit on the roof of a vehicle crop.
+    Lamps have a burnt-out orange or yellow centre, which sunlit red paint does not."""
+    b, g, r = np.moveaxis(roof(image).astype(np.int32), -1, 0)
+    span = r - np.minimum(b, g)
+    glow = (r >= 235) & (span*100 >= 43*r) & ((g-b)*2 >= -span) & ((g-b)*100 <= 73*span)
+    centre = (r >= 250) & (g >= 180) & (g <= r) & (b*100 <= 62*r)
+    return bool(glow.mean() >= .05 and centre.mean() >= .005)
+
+
 def describe(encoder, image):
     """Whole-vehicle features followed by roof features, each half unit length."""
     return np.concatenate((encoder(image), encoder(roof(image)))) / 2**.5
 
 
-def combine(features, head):
-    """Service probabilities, cancelled when the roof does not look like a responder's."""
+def combine(features, head, lit=False):
+    """Service probabilities, cancelled when the roof does not look like a responder's.
+    Glare can hide the shape of a roof, so lit warning lights skip that check."""
     scores = probabilities(features, head["weights"], head["bias"])
+    if lit:
+        return scores
     top = probabilities(features[..., 1280:] * 2**.5, head["roof_weights"], head["roof_bias"])
     plain = 1 - top[..., 0] < head["roof_threshold"]
     return np.where(plain[..., None], np.eye(4)[0], scores)
@@ -65,8 +78,8 @@ class Detector:
             self.head = {name: head[name] for name in head.files}
         self.threshold = self.head["threshold"]
 
-    def classify(self, image):
-        return combine(describe(self.encoder, image), self.head)
+    def classify(self, image, lit=False):
+        return combine(describe(self.encoder, image), self.head, lit)
 
     def boxes(self, frame, *, people=False):
         h,w = frame.shape[:2]

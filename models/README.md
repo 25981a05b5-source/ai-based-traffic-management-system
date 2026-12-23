@@ -7,6 +7,8 @@ The trained component is a pair of linear softmax classifiers in [responders.npz
 
 The roof head learned from vehicle labels, not from marked light bars. It responds to the overall look of the roof. We also tried a direct rule for red or blue colour on the roof. It was not useful, because 66% of ordinary examples had such colours against 77% of ambulances. The model works on single images once per second, so it cannot detect flashing. It has no audio input.
 
+A separate rule, `siren()` in `backend/vision/model.py`, looks for warning lights that are **lit**: bright red or amber on at least 5% of the roof strip, with a burnt-out orange or yellow centre. When it fires, the roof check is skipped and a match needs only a 30% chance of being any emergency service, still in three samples in a row. The reported service is the best one over those samples. The limits were chosen on one fire service clip, a longer clip of the same vehicle, two goods truck clips, a road clip and 3,431 ordinary vehicle crops, none of which passed the lights rule. It has not been tested at night, and it does not look for blue lights.
+
 ## Data and preparation
 
 - [Indian Emergency Vehicles Dataset, Ganesh Mohane](https://www.kaggle.com/datasets/ganeshmohane/indian-emergency-vehicles-dataset) supplies Indian examples including ordinary two-wheelers, auto-rickshaws, cars and buses, plus all three emergency services. This collection also contains international liveries. It is not a verified sample of traffic in Visakhapatnam.

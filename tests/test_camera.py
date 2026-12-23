@@ -23,7 +23,7 @@ class MockDetector:
     def boxes(self, frame):
         return [([self.x, 8, 54, 66], self.confidence, 2)]
 
-    def classify(self, image):
+    def classify(self, image, lit=False):
         return np.eye(4)[self.label]
 
 
@@ -76,6 +76,20 @@ class CameraTests(unittest.TestCase):
             self.assertEqual(second["objects"][0]["label"], "Car")
             self.assertEqual(tracker.process(FRAME, detector, 2)["events"][0]["kind"], label+5)
             self.assertFalse(tracker.process(FRAME, detector, 3)["events"])
+
+    def test_lit_siren_lights_settle_an_unsure_match(self):
+        def play(centre, scores):
+            frame = FRAME.copy()
+            frame[8:16, 14:64] = (40, 60, 255)
+            frame[8:16, 14:64:5] = centre
+            detector = MockDetector()
+            detector.classify = lambda image, lit=False: np.array(scores)
+            tracker = Tracker()
+            return [e["kind"] for t in range(3) for e in tracker.process(frame, detector, t)["events"] if e["type"] == "ems"]
+        lamp, paint, unsure = (90, 220, 255), (40, 60, 255), [.5, .1, .39, .01]
+        self.assertEqual(play(lamp, unsure), [7])
+        self.assertEqual(play(paint, unsure), [])
+        self.assertEqual(play(lamp, [.8, .1, .1, 0]), [])
 
     def test_label_change_misses_and_weak_detection(self):
         detector = MockDetector()

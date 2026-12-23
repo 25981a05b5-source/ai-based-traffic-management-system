@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { Tracker, boxes, resize, roof, round, readHead } = require("../frontend/js/vision-core.js");
+const { Tracker, boxes, resize, roof, siren, round, readHead } = require("../frontend/js/vision-core.js");
 const image = { data: new Uint8ClampedArray(640 * 640 * 4), width: 640, height: 640 };
 const mock = (scores, vehicle = 2) => ({
   threshold: [0, 0.8, 0.58, 0.5],
@@ -22,6 +22,34 @@ test("Emergency matches confirm on the third sample and keep the vehicle name un
   assert.deepEqual(strong.map((r) => r.events), [[], [], [{ type: "ems", kind: 6, track: 1, upgrade: false }]]);
   assert.ok(strong[0].objects[0].pending);
   assert.deepEqual(strong.map((r) => r.objects[0].label), ["Car", "Car", "Ambulance"]);
+});
+
+test("Lit siren lights settle an unsure match, but red paint does not", async () => {
+  const roofed = (r, g, b) => {
+    const lamp = { ...image, data: new Uint8ClampedArray(image.data) };
+    for (let y = 100; y < 110; y++)
+      for (let x = 110; x < 170; x++) lamp.data.set(x % 6 ? [255, 60, 40, 255] : [r, g, b, 255], (y * 640 + x) * 4);
+    return lamp;
+  };
+  const lights = roofed(255, 220, 90),
+    paint = roofed(255, 60, 40),
+    region = [100, 100, 80, 60];
+  assert.ok(siren(lights, region));
+  assert.ok(!siren(paint, region));
+  const kinds = async (picture, ...samples) => {
+    const tracker = new Tracker(),
+      detector = mock(null),
+      out = [];
+    for (const [t, scores] of samples.entries()) {
+      detector.classify = async () => scores;
+      out.push(...(await tracker.process(picture, detector, t)).events.filter((e) => e.type === "ems"));
+    }
+    return out.map((e) => e.kind);
+  };
+  const unsure = [[0.5, 0.1, 0.39, 0.01], [0.6, 0.21, 0.18, 0.01], [0.5, 0.1, 0.39, 0.01]];
+  assert.deepEqual(await kinds(lights, ...unsure), [7]);
+  assert.deepEqual(await kinds(paint, ...unsure), []);
+  assert.deepEqual(await kinds(lights, ...unsure.map(() => [0.8, 0.1, 0.1, 0])), []);
 });
 
 test("A still vehicle is reported once after two seconds", async () => {

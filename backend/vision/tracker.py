@@ -1,9 +1,10 @@
 """Per-approach two-pass IoU tracker. All timestamps are in media seconds."""
 from math import hypot
 
-from .model import KINDS, NAMES, VEHICLES, crop
+from .model import KINDS, NAMES, VEHICLES, crop, siren
 
 HITS = 3
+UNUSUAL = .3  # least chance of any emergency service when warning lights are lit
 
 
 def iou(a, b):
@@ -26,6 +27,7 @@ class Track:
         self.anchor, self.since = centre(box), t
         self.candidate = self.hits = self.responder = 0
         self.score = 0
+        self.votes = [0, 0, 0]
         self.sent = None
 
     def prediction(self, t):
@@ -45,19 +47,30 @@ class Track:
         self.box, self.last = box, t
         waiting = t - self.since >= 2
         if not self.responder:
-            label = 0
+            label, lit, scores = 0, False, None
             # Don't infer a service from a tiny crop, a weak match, or a bicycle.
             if min(box[2:]) >= 36 and vehicle != 1 and confidence >= .35:
-                scores = detector.classify(crop(frame, box))
+                image = crop(frame, box)
+                lit = siren(image)
+                scores = detector.classify(image, lit)
                 best = int(scores.argmax())
                 if best and float(scores[best]) >= detector.threshold[best]:
                     label = best
-                    self.score = float(scores[best])
-            self.hits = self.hits + 1 if label == self.candidate and 0 < gap <= self.limit else 1
+                elif lit and 1-float(scores[0]) >= UNUSUAL:
+                    label = 1 + int(scores[1:].argmax())  # unsure, but its siren lights are on
+            same = label == self.candidate or (lit and label and self.candidate)
+            if same and 0 < gap <= self.limit:
+                self.hits += 1
+            else:
+                self.hits, self.votes = 1, [0, 0, 0]
             self.candidate = label
+            if label:
+                self.votes = [v+float(s) for v, s in zip(self.votes, scores[1:])]
             # Goods trucks can look like an ambulance for two samples, so ask for three.
             if label and self.hits >= HITS:
-                self.responder = label
+                # The service may flicker between samples, so use the best over all of them.
+                self.responder = 1 + self.votes.index(max(self.votes))
+                self.score = max(self.votes)/self.hits
 
         event = None
         if self.responder and self.sent != "ems":

@@ -8,6 +8,7 @@
   const VEHICLES = { 1: "Bicycle", 2: "Car", 3: "Motorbike", 5: "Bus", 7: "Truck" };
   const KINDS = { 1: 5, 2: 0, 3: 1, 5: 3, 7: 4 };
   const HITS = 3;
+  const UNUSUAL = 0.3; // least chance of any emergency service when warning lights are lit
   const POOL = "mobilenetv20_features_pool0_fwd";
 
   // Python rounds halves to the nearest even number.
@@ -110,6 +111,24 @@
     return [left, top, Math.min(image.width, x + w + a) - left, Math.min(image.height, y + h + b) - top];
   }
   const roof = ([x, y, w, h]) => [x, y, w, Math.min(h, Math.max(8, round(0.42 * h)))];
+  // True when red or amber warning lights are lit on the roof of a vehicle. Lamps have
+  // a burnt-out orange or yellow centre, which sunlit red paint does not.
+  function siren(image, region) {
+    const [x, y, w, h] = roof(region);
+    let glow = 0,
+      centre = 0;
+    for (let j = y; j < y + h; j++)
+      for (let i = x; i < x + w; i++) {
+        const k = (j * image.width + i) * 4,
+          r = image.data[k],
+          g = image.data[k + 1],
+          b = image.data[k + 2],
+          span = r - Math.min(b, g);
+        if (r >= 235 && span * 100 >= 43 * r && (g - b) * 2 >= -span && (g - b) * 100 <= 73 * span) glow++;
+        if (r >= 250 && g >= 180 && g <= r && b * 100 <= 62 * r) centre++;
+      }
+    return glow / (w * h) >= 0.05 && centre / (w * h) >= 0.005;
+  }
   function encoderInput(image, region) {
     const pixels = resize(image, region, 224, 224),
       input = new Float32Array(pixels.length),
@@ -132,8 +151,9 @@
     return e.map((v) => v / sum);
   }
   // Service probabilities, cancelled when the roof does not look like a responder's.
-  function combine(whole, top, head) {
-    if (1 - probabilities(top, head.roof_weights, head.roof_bias)[0] < head.roof_threshold) return [1, 0, 0, 0];
+  // Glare can hide the shape of a roof, so lit warning lights skip that check.
+  function combine(whole, top, head, lit) {
+    if (!lit && 1 - probabilities(top, head.roof_weights, head.roof_bias)[0] < head.roof_threshold) return [1, 0, 0, 0];
     const both = new Float32Array(2560);
     both.set(whole);
     both.set(top, 1280);
@@ -168,10 +188,10 @@
     async boxes(image) {
       return boxes(await this.yolo(yoloInput(image)), image);
     }
-    async classify(image, region) {
+    async classify(image, region, lit) {
       const whole = unit(await this.encoder(encoderInput(image, region)));
       const top = unit(await this.encoder(encoderInput(image, roof(region))));
-      return combine(whole, top, this.head);
+      return combine(whole, top, this.head, lit);
     }
   }
 
@@ -180,6 +200,7 @@
     constructor(number, box, t) {
       Object.assign(this, { number, box, last: t, velocity: [0, 0], anchor: centre(box), since: t });
       this.candidate = this.hits = this.responder = this.score = 0;
+      this.votes = [0, 0, 0];
       this.sent = null;
     }
     prediction(t) {
@@ -201,19 +222,34 @@
       this.last = t;
       const waiting = t - this.since >= 2;
       if (!this.responder) {
-        let label = 0;
+        let label = 0,
+          lit = false,
+          scores;
         if (small >= 36 && vehicle !== 1 && confidence >= 0.35) {
-          const scores = await detector.classify(image, crop(box, image)),
-            best = scores.indexOf(Math.max(...scores));
-          if (best && scores[best] >= detector.threshold[best]) {
-            label = best;
-            this.score = scores[best];
-          }
+          const region = crop(box, image);
+          lit = siren(image, region);
+          scores = await detector.classify(image, region, lit);
+          const best = scores.indexOf(Math.max(...scores)),
+            services = scores.slice(1);
+          if (best && scores[best] >= detector.threshold[best]) label = best;
+          else if (lit && 1 - scores[0] >= UNUSUAL)
+            label = 1 + services.indexOf(Math.max(...services)); // unsure, but its siren lights are on
         }
-        this.hits = label === this.candidate && gap > 0 && gap <= 1 ? this.hits + 1 : 1;
+        const same = label === this.candidate || (lit && label && this.candidate);
+        if (same && gap > 0 && gap <= 1) this.hits++;
+        else {
+          this.hits = 1;
+          this.votes = [0, 0, 0];
+        }
         this.candidate = label;
+        if (label) this.votes = this.votes.map((v, i) => v + scores[i + 1]);
         // Goods trucks can look like an ambulance for two samples, so ask for three.
-        if (label && this.hits >= HITS) this.responder = label;
+        // The service may flicker between samples, so use the best over all of them.
+        if (label && this.hits >= HITS) {
+          const most = Math.max(...this.votes);
+          this.responder = 1 + this.votes.indexOf(most);
+          this.score = most / this.hits;
+        }
       }
       let event = null;
       if (this.responder && this.sent !== "ems") {
@@ -281,5 +317,5 @@
       return { objects, events, waiting: objects.filter((o) => o.waiting).length };
     }
   }
-  return { Detector, Tracker, boxes, resize, crop, roof, round, readHead, exposePool, POOL };
+  return { Detector, Tracker, boxes, resize, crop, roof, siren, round, readHead, exposePool, POOL };
 });
